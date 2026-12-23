@@ -6,6 +6,7 @@ import {
   updateStudentFeedback,
 } from "./sharedService/SharedService.ts";
 import type { Database } from "../../types/database.types.ts";
+import { appToast } from "@/toast/appToast.tsx";
 
 type FeedbackCardProps = {
   studentId: string;
@@ -23,16 +24,41 @@ type FeedbackContent = {
 type feedBacksUpdate =
   Database["public"]["Tables"]["student_feedback"]["Update"];
 
+/* Gemeinsame Styles */
+const labelBase =
+  "text-[11px] font-semibold uppercase tracking-wider text-cyan-300";
+
+const textareaBase =
+  "min-h-20 w-full resize-none rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20";
+
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnCyan =
+  "border-cyan-400/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
+
+const fields: { key: keyof FeedbackContent; label: string }[] = [
+  { key: "verkehrsbeobachtung", label: "Verkehrsbeobachtung" },
+  { key: "geschwindigkeit", label: "Geschwindigkeit" },
+  { key: "fahrzeugpositionierung", label: "Fahrzeugpositionierung" },
+  { key: "kommunikation", label: "Kommunikation" },
+  { key: "fahrzeugbedienung", label: "Fahrzeugbedienung" },
+  { key: "allgemein", label: "Allgemein" },
+];
+
 export default function FeedbackCards({ studentId }: FeedbackCardProps) {
   const licenseClasses = [
-    { value: "B197", type: "car", color: "text-blue-700" },
-    { value: "B78", type: "car", color: "text-blue-700" },
-    { value: "B", type: "car", color: "text-blue-700" },
-    { value: "BE", type: "car", color: "text-blue-700" },
-    { value: "AM", type: "bike", color: "text-blue-700" },
-    { value: "A1", type: "bike", color: "text-blue-700" },
-    { value: "A2", type: "bike", color: "text-blue-700" },
-    { value: "A", type: "bike", color: "text-blue-700" },
+    { value: "B197", type: "car" },
+    { value: "B78", type: "car" },
+    { value: "B", type: "car" },
+    { value: "BE", type: "car" },
+    { value: "AM", type: "bike" },
+    { value: "A1", type: "bike" },
+    { value: "A2", type: "bike" },
+    { value: "A", type: "bike" },
   ];
 
   const [loading, setLoading] = useState(false);
@@ -50,6 +76,7 @@ export default function FeedbackCards({ studentId }: FeedbackCardProps) {
 
     if (error || !data) {
       console.error("Fehler beim Laden:", error);
+      appToast.error("Fehler beim Laden der Feedbacks!");
       setLoading(false);
       return;
     }
@@ -96,11 +123,13 @@ export default function FeedbackCards({ studentId }: FeedbackCardProps) {
       );
       if (error) {
         console.error("Fehler beim Speichern:", error);
+        appToast.warning("Feedback konnte nicht gespeichert werden");
         setLoading(false);
         return;
       }
 
       console.log("Erfolgreich gespeichert für ID:", id);
+      appToast.success("Feedback wurde aktualisiert");
 
       // Bearbeitungsmodus beenden
       setEditingId(null);
@@ -109,19 +138,22 @@ export default function FeedbackCards({ studentId }: FeedbackCardProps) {
       await loadFeedback();
     } catch (err) {
       console.error("Unerwarteter Fehler", err);
+      appToast.error("Unerwarteter Fehler beim Speichern");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex w-full max-w-3xl mx-auto items-center mt-10 flex-col gap-3 border rounded-2xl border-blue-700 p-2 max-h-[90vh] break-all overflow-y-auto  ">
+    <div className="mx-auto mt-10 flex max-h-[90vh] w-full max-w-3xl flex-col items-center gap-3 overflow-y-auto break-all scrollbar-none">
       {loading && (
-        <p className="text-center text-gray-500">Lade Feedbacks...</p>
+        <p className="py-6 text-center text-xs font-medium text-slate-400">
+          Lade Feedbacks...
+        </p>
       )}
 
       {!loading && feedbacks.length === 0 && (
-        <p className="text-center text-slate-200 text-xs">
+        <p className="py-6 text-center text-xs font-medium text-slate-400">
           Keine Feedbacks gefunden
         </p>
       )}
@@ -146,169 +178,74 @@ export default function FeedbackCards({ studentId }: FeedbackCardProps) {
           return (
             <div
               key={item.id}
-              className="flex flex-col w-full gap-3 border-b  border-blue-200 pb-4 mb-2 "
+              className="flex w-full flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 shadow-xl shadow-black/20 backdrop-blur transition hover:border-cyan-400/20 hover:bg-white/[0.04]"
             >
-              <div className="flex gap-2 justify-between items-center px-2">
-                <h2 className="flex items-center justify-center font-bold text-sm  text-slate-200">
+              {/* Kopfzeile */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-cyan-400 to-sky-600" />
                   Feedback vom {formattedDate}
                 </h2>
-                <div className="flex items-center gap-2 text-md text-slate-200 text-xs">
-                  <strong className="text-slate-200 ">Klasse:</strong>
-                  {item.license_class}
+
+                <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200">
+                  <strong className="text-slate-400">Klasse:</strong>
+                  <span className="font-semibold">{item.license_class}</span>
                   {currentLicense?.type === "bike" ? (
-                    <Bike className="text-blue-700" size={18} />
+                    <Bike className="text-cyan-300" size={16} />
                   ) : (
-                    <Car className="text-blue-700" size={18} />
+                    <Car className="text-cyan-300" size={16} />
                   )}
                 </div>
               </div>
 
-              <div className="w-full max-h-[60vh] overflow-y-auto rounded-xl p-3">
-                <div className="flex flex-col gap-2 shadow-inner w-full ">
-                  {/* Verkehrsbeobachtung */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2 gap-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Verkehrsbeobachtung:</strong>
-                    </h3>
+              {/* Felder */}
+              <div className="flex max-h-[60vh] w-full flex-col gap-2 overflow-y-auto scrollbar-none">
+                {fields.map(({ key, label }) => (
+                  <div
+                    key={key}
+                    className="flex w-full flex-col gap-1.5 rounded-xl border border-white/5 bg-white/[0.02] p-3"
+                  >
+                    <h3 className={labelBase}>{label}</h3>
                     {isEditing ? (
                       <textarea
-                        className="w-full p-2 rounded  border text-xs text-slate-200 bg-slate-800"
-                        value={formData.verkehrsbeobachtung || ""}
-                        onChange={(e) =>
-                          handleChange("verkehrsbeobachtung", e.target.value)
-                        }
+                        className={textareaBase}
+                        value={formData[key] || ""}
+                        onChange={(e) => handleChange(key, e.target.value)}
                       />
                     ) : (
                       <p className="text-xs text-slate-200">
-                        {feedbackData?.verkehrsbeobachtung}
+                        {feedbackData?.[key]}
                       </p>
                     )}
                   </div>
-
-                  {/* Geschwindigkeit */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Geschwindigkeit:</strong>
-                    </h3>
-                    {isEditing ? (
-                      <textarea
-                        className="w-full p-2 rounded text-xs text-slate-200 bg-slate-800 border"
-                        value={formData.geschwindigkeit || ""}
-                        onChange={(e) =>
-                          handleChange("geschwindigkeit", e.target.value)
-                        }
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-200">
-                        {feedbackData?.geschwindigkeit}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Fahrzeugpositionierung */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Fahrzeugpositionierung:</strong>
-                    </h3>
-                    {isEditing ? (
-                      <textarea
-                        className="w-full p-2 rounded text-xs text-slate-200 bg-slate-800 border"
-                        value={formData.fahrzeugpositionierung || ""}
-                        onChange={(e) =>
-                          handleChange("fahrzeugpositionierung", e.target.value)
-                        }
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-200">
-                        {feedbackData?.fahrzeugpositionierung}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Kommunikation */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Kommunikation:</strong>
-                    </h3>
-                    {isEditing ? (
-                      <textarea
-                        className="w-full p-2 rounded text-xs text-slate-200 bg-slate-800 border"
-                        value={formData.kommunikation || ""}
-                        onChange={(e) =>
-                          handleChange("kommunikation", e.target.value)
-                        }
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-200">
-                        {feedbackData?.kommunikation}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Fahrzeugbedienung */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Fahrzeugbedienung:</strong>
-                    </h3>
-                    {isEditing ? (
-                      <textarea
-                        className="w-full p-2 rounded text-xs text-slate-200 bg-slate-800 border"
-                        value={formData.fahrzeugbedienung || ""}
-                        onChange={(e) =>
-                          handleChange("fahrzeugbedienung", e.target.value)
-                        }
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-200">
-                        {feedbackData?.fahrzeugbedienung}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Allgemein */}
-                  <div className="flex w-full flex-col border rounded-md bg-slate-800 p-2">
-                    <h3 className="text-blue-700 text-sm">
-                      <strong>Allgemein:</strong>
-                    </h3>
-                    {isEditing ? (
-                      <textarea
-                        className="w-full p-2 rounded bg-slate-700 border text-xs text-slate-200"
-                        value={formData.allgemein || ""}
-                        onChange={(e) =>
-                          handleChange("allgemein", e.target.value)
-                        }
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-200 ">
-                        {feedbackData?.allgemein}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                ))}
               </div>
 
               {/*  umschalten je nach Status */}
               {isEditing ? (
-                <div className="flex gap-2 w-full">
+                <div className="flex w-full gap-2">
                   <Button
+                    variant="ghost"
                     onClick={() => setEditingId(null)}
-                    className="flex-1 items-center gap-2 h-8 px-3 text-xs border border-slate-200 text-slate-200 hover:bg-slate-600"
+                    className={`${btnBase} ${btnNeutral} flex-1`}
                   >
                     <Ban size={14} /> Abbrechen
                   </Button>
                   <Button
+                    variant="ghost"
                     onClick={() => {
                       if (item.id) handleSave(item.id);
                     }}
-                    className="flex-1 items-center justify-center gap-2 h-8 px-3 text-xs border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200"
+                    className={`${btnBase} ${btnCyan} flex-1`}
                   >
-                    <Save className="mr-2 h-4 w-4" /> Speichern
+                    <Save size={14} /> Speichern
                   </Button>
                 </div>
               ) : (
                 <Button
+                  variant="ghost"
                   onClick={() => handleStartEdit(item)}
-                  className="flex  items-center gap-2 h-8 px-3 text-xs border border-slate-200 text-blue-700 hover:text-slate-200 hover:bg-blue-700"
+                  className={`${btnBase} ${btnCyan} w-full sm:w-52`}
                 >
                   <Pencil size={14} /> Bearbeiten
                 </Button>

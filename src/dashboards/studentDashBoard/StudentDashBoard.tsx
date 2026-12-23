@@ -11,13 +11,12 @@ import {
   MessagesSquare,
   FileX,
   Plus,
-  AlertTriangle,
   StickyNotes,
-  Save,
   Ban,
 } from "lucide-react";
 
 import { useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/avatar";
@@ -29,7 +28,7 @@ import DrivingLessonAppointment from "../sharedAppointmentCards/DrivingLessonApp
 import { studentGetFeedbacks } from "../sharedStudentComponents/sharedService/SharedService.ts";
 
 import type { Database } from "../../types/database.types.ts";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 import { AuthContext } from "../../context/AuthContext.tsx";
 import { supabase } from "../../lib/supabase.ts";
 
@@ -64,31 +63,17 @@ const footerItems = [
   },
 ];
 
-function showToast(type: "success" | "error", message: string) {
-  if (type === "error") {
-    toast.error(message, {
-      unstyled: true,
-      icon: <AlertTriangle className="h-5 w-5 text-red-500" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-        title: "text-red-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
-  } else {
-    toast.success(message, {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
-  }
-}
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold backdrop-blur transition";
+
+const btnEmerald =
+  "border-white/15 bg-white/10 text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-white";
+
+const modalOverlay =
+  "fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-md";
+
+const modalPanel =
+  "w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-emerald-500/10 ring-1 ring-white/5";
 
 export default function studentDashBoard() {
   const navigate = useNavigate();
@@ -188,7 +173,7 @@ export default function studentDashBoard() {
 
     const allowed = ["image/png", "image/jpeg", "image/webp"];
     if (!allowed.includes(file.type) || file.size > 2 * 1024 * 1024) {
-      showToast("error", "Nur PNG, JPG oder WebP bis 2 MB!");
+      appToast.error("Nur PNG, JPG oder WebP bis 2 MB!");
       event.target.value = "";
       return;
     }
@@ -226,10 +211,10 @@ export default function studentDashBoard() {
       }
 
       setAvatarUrl(newUrl);
-      showToast("success", "Profilbild erfolgreich aktualisiert!");
+      appToast.success("Profilbild erfolgreich aktualisiert!");
     } catch (error) {
       console.error("Fehler beim Hochladen:", error);
-      showToast("error", "Fehler beim Hochladen des Bildes!");
+      appToast.error("Fehler beim Hochladen des Bildes!");
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -257,10 +242,10 @@ export default function studentDashBoard() {
       if (path) await supabase.storage.from("images").remove([path]);
 
       setAvatarUrl(null);
-      showToast("success", "Profilbild wurde gelöscht!");
+      appToast.delete("Profilbild wurde gelöscht!");
     } catch (error) {
       console.error("Fehler beim Löschen:", error);
-      showToast("error", "Profilbild konnte nicht gelöscht werden!");
+      appToast.error("Profilbild konnte nicht gelöscht werden!");
     } finally {
       setUploading(false);
     }
@@ -272,18 +257,7 @@ export default function studentDashBoard() {
 
     if (error) {
       console.error("Fehler beim Laden der gespeicherten Feedbacks", error);
-
-      toast.error("Fehler beim Laden der Feedbacks!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.error("Fehler beim Laden der Feedbacks!");
       return;
     }
 
@@ -312,22 +286,31 @@ export default function studentDashBoard() {
   }, []);
 
   if (!studentId) {
-    return <div>Lädt Student...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Lädt Student...
+      </div>
+    );
   }
 
   const studentDashBoard = (
-    <div className="flex min-h-screen w-full max-w-3xl mx-auto flex-col gap-6 overflow-x-hidden bg-app-surface py-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-x-clip py-6 text-slate-200">
       {/* Header */}
-      <div className="flex h-24 w-full gap-1 rounded-xl bg-green-700 px-3 py-2  text-slate-200">
-        <div className="flex w-full items-center justify-between">
-          <h1 className="flex items-center gap-2 text-sm font-bold">
-            <User size={22} />
-            <strong>Schüler Dashboard</strong>
+      <div className="relative w-full overflow-hidden rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 via-teal-600/15 to-slate-900/80 px-4 py-3 text-slate-100 shadow-[0_10px_40px_-15px_rgba(16,185,129,0.35)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="relative flex w-full items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30 ring-1 ring-white/20">
+              <User size={20} />
+            </span>
+            Schüler Dashboard
           </h1>
 
           {/* Profilbild */}
           <div className="flex items-center gap-3">
-            <p className="text-sm font-semibold ">Schüler(in): {studentName}</p>
+            <p className="hidden rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-100 sm:block">
+              Schüler(in) · {studentName}
+            </p>
             <div className="relative">
               <input
                 type="file"
@@ -336,72 +319,76 @@ export default function studentDashBoard() {
                 accept="image/*"
                 className="hidden"
               />
-              <Avatar className="h-20 w-20 border-2 border-gray-800 bg-gray-200">
+              <Avatar className="h-16 w-16 border-2 border-emerald-400/50 bg-slate-900/90 shadow-lg shadow-emerald-500/20">
                 <AvatarImage src={avatarUrl || ""} />
 
-                <AvatarFallback>
-                  <Plus className="text-white" />
+                <AvatarFallback className="bg-emerald-950/80 text-emerald-300">
+                  <Plus size={18} />
                 </AvatarFallback>
               </Avatar>
 
-              <div className="absolute -bottom-2 -right-1 flex gap-1">
+              <div className="absolute -bottom-1.5 -right-1 flex gap-1">
                 <Button
                   size="icon"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="h-6 w-6 cursor-pointer rounded-full bg-white text-blue-500 hover:text-blue-600"
+                  className="h-6 w-6 cursor-pointer rounded-full border border-white/15 bg-slate-900/95 text-emerald-300 shadow transition hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-white"
                 >
-                  <Pencil size={14} />
+                  <Pencil size={12} />
                 </Button>
 
                 <Button
                   size="icon"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="h-6 w-6 cursor-pointer rounded-full bg-white text-red-500 hover:text-red-600"
+                  className="h-6 w-6 cursor-pointer rounded-full border border-white/15 bg-slate-900/95 text-rose-300 shadow transition hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-rose-200"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={12} />
                 </Button>
 
-                {showDeleteConfirm && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                    <div className="w-full max-w-sm rounded-xl bg-app-elevated border border-app-border p-5 shadow-xl text-app-text overflow-x-hidden">
-                      <div className="mb-4 flex  justify-center items-center gap-3">
-                        <h2 className="text-sm  font-bold text-green-700">
-                          Profilbild löschen?
-                        </h2>
+                {showDeleteConfirm &&
+                  createPortal(
+                    <div className={modalOverlay}>
+                      <div className={modalPanel}>
+                        <div className="mb-3 flex justify-center">
+                          <h2 className="text-sm font-bold text-emerald-300">
+                            Profilbild löschen?
+                          </h2>
+                        </div>
+
+                        <p className="mb-5 text-center text-xs text-slate-400">
+                          Möchtest du dein aktuelles Profilbild wirklich
+                          löschen?
+                        </p>
+
+                        <div className="flex justify-end gap-3">
+                          <Button
+                            variant="ghost"
+                            onClick={() => setShowDeleteConfirm(false)}
+                            className="flex-1 rounded-xl border border-white/10 bg-white/5 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white"
+                          >
+                            <Ban size={14} />
+                            Abbrechen
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            onClick={async () => {
+                              await handleAvatarDelete();
+                              setShowDeleteConfirm(false);
+                            }}
+                            disabled={uploading}
+                            className="flex-1 rounded-xl border border-rose-400/30 bg-rose-500/10 text-xs text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-100"
+                          >
+                            <Trash2 size={14} />
+                            Löschen
+                          </Button>
+                        </div>
                       </div>
-
-                      <p className="mb-5 text-xs flex justify-center text-slate-200">
-                        Möchtest du dein aktuelles Profilbild wirklich löschen?
-                      </p>
-
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => setShowDeleteConfirm(false)}
-                          className="border border-slate-200 text-xs hover:bg-slate-600"
-                        >
-                          <Ban />
-                          Abbrechen
-                        </Button>
-
-                        <Button
-                          onClick={async () => {
-                            await handleAvatarDelete();
-                            setShowDeleteConfirm(false);
-                          }}
-                          disabled={uploading}
-                          className="border border-slate-200 text-red-500 hover:text-slate-200 hover:bg-red-500"
-                        >
-                          <Trash2 />
-                          Löschen
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                    </div>,
+                    document.body,
+                  )}
               </div>
             </div>
           </div>
@@ -409,22 +396,24 @@ export default function studentDashBoard() {
       </div>
 
       {/* Feedbacks + Abmelden */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <StickyNotes size={22} />
+      <div className="relative z-30 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/20 bg-emerald-500/5 px-3 py-1.5 backdrop-blur">
+          <StickyNotes size={18} className="text-emerald-300" />
 
-          <strong className="text-sm">Feedbacks</strong>
+          <strong className="text-xs font-semibold text-slate-200">
+            Feedbacks
+          </strong>
 
-          <div className="relative" ref={notificationRef}>
+          <div className="relative z-30" ref={notificationRef}>
             <button
               type="button"
               onClick={() => setShowNotifications((prev) => !prev)}
-              className="relative flex cursor-pointer items-center justify-center p-1"
+              className="relative flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:bg-emerald-500/15"
             >
-              <Bell className="text-yellow-500" size={20} />
+              <Bell className="relative z-10 text-emerald-300" size={18} />
 
               {notificationCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-bold leading-none text-slate-950 shadow-md shadow-emerald-500/40 ring-2 ring-slate-900">
                   {notificationCount > 99 ? "99+" : notificationCount}
                 </span>
               )}
@@ -432,22 +421,22 @@ export default function studentDashBoard() {
 
             {/* Dropdown */}
             {showNotifications && (
-              <div className="absolute -left-28 top-9 z-50 w-80 rounded-lg border border-app-border bg-green-700 p-3 shadow-xl">
-                <p className="mb-3 text-xs font-bold text-slate-200">
+              <div className="absolute -left-24 top-10 z-50 w-80 rounded-2xl border border-emerald-400/25 bg-slate-900/95 p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+                <p className="mb-3 text-xs font-bold text-emerald-300">
                   Feedbacks
                 </p>
 
-                <div className="flex max-h-80 flex-col gap-2 overflow-y-auto ">
+                <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
                   {savedFeedbacks.map((feedback) => {
                     const isNew = feedback.read_at === null;
 
                     return (
                       <div
                         key={feedback.id}
-                        className={`rounded-lg border p-2 ${
+                        className={`rounded-xl border p-2.5 transition ${
                           isNew
-                            ? "border-gray-300 bg-app-surface text-slate-200"
-                            : "border-gray-200 bg-gray-100 text-gray-400"
+                            ? "border-emerald-400/30 bg-emerald-500/10 text-slate-200"
+                            : "border-white/10 bg-slate-950/50 text-slate-400"
                         }`}
                       >
                         <div className="text-xs font-semibold">
@@ -484,9 +473,9 @@ export default function studentDashBoard() {
         <Button
           variant="ghost"
           onClick={() => navigate("/")}
-          className="flex h-8 items-center gap-2 border border-slate-200 px-3 text-xs font-bold hover:text-slate-200 transition text-green-700 hover:bg-green-700"
+          className={`${btnBase} ${btnEmerald}`}
         >
-          <LogOut size={14} />
+          <LogOut size={15} />
           Abmelden
         </Button>
       </div>
@@ -507,25 +496,31 @@ export default function studentDashBoard() {
   );
 
   return (
-    <div className="flex min-h-screen w-full justify-center bg-app-bg text-app-text">
+    <div className="relative flex min-h-screen w-full justify-center overflow-x-clip bg-slate-950 text-slate-200">
+      <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-teal-600/15 blur-3xl" />
       <div
         className="
+          relative
           flex
           min-h-screen
           w-full
           flex-col
-          overflow-hidden
-          bg-app-surface
+          overflow-x-clip
+          bg-slate-900/70
+          backdrop-blur-xl
           md:my-8
           md:min-h-[calc(100vh-4rem)]
           md:max-w-3xl
           md:rounded-2xl
-          md:shadow-xl
+          md:border
+          md:border-white/10
+          md:shadow-2xl
+          md:shadow-emerald-500/10
           lg:max-w-5xl
-        
         "
       >
-        <main className="flex-1 p-4 pb-8   bg-app-surface">
+        <main className="flex flex-1 flex-col p-4 pb-8">
           <div className="flex-1">
             {activeTab === "dashboard" && studentDashBoard}
 
@@ -548,12 +543,12 @@ export default function studentDashBoard() {
             )}
           </div>
 
-          <div className="mt-auto w-full pt-4  ">
+          <div className="mt-auto w-full pt-4">
             <Footer
               activeTab={activeTab}
               setActiveTab={setActiveTab}
               items={footerItems}
-              color="text-green-700"
+              color="text-emerald-300"
             />
           </div>
         </main>

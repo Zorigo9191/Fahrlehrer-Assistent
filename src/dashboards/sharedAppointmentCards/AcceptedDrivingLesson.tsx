@@ -1,6 +1,5 @@
 import { Button } from "@/components/button";
 import {
-  AlertTriangle,
   Bike,
   CalendarDays,
   CalendarX2,
@@ -12,7 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 import type { Database } from "../../types/database.types.ts";
 import { AcceptedLessons } from "../studentDashBoard/studenDashboardService/StudentDashService.ts";
 
@@ -31,6 +30,10 @@ type AcceptedLessonAppointmentProps = {
   refreshCount: number;
 };
 
+/* Gemeinsame Styles */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
 export default function AcceptedDrivingLesson({
   role,
   studentId,
@@ -44,22 +47,37 @@ export default function AcceptedDrivingLesson({
   );
 
   let titleColor = "";
+  let textColor = "";
   let borderColor = "";
+  let emptyBg = "";
+  let btnRole = "";
 
   switch (role) {
     case "student":
-      titleColor = "text-green-700";
-      borderColor = "border-green-700";
+      titleColor = "text-emerald-300";
+      textColor = "text-emerald-300";
+      borderColor = "border-emerald-400/20";
+      emptyBg = "bg-emerald-500/10 ring-emerald-400/30";
+      btnRole =
+        "border-emerald-400/20 bg-emerald-500/5 text-emerald-300 hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-200";
       break;
 
     case "instructor":
-      titleColor = "text-blue-700";
-      borderColor = "border-blue-700";
+      titleColor = "text-cyan-300";
+      textColor = "text-cyan-300";
+      borderColor = "border-cyan-400/20";
+      emptyBg = "bg-cyan-500/10 ring-cyan-400/30";
+      btnRole =
+        "border-cyan-400/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200";
       break;
 
     default:
-      titleColor = "text-black";
-      borderColor = "border-black";
+      titleColor = "text-slate-100";
+      textColor = "text-slate-200";
+      borderColor = "border-white/10";
+      emptyBg = "bg-white/5 ring-white/20";
+      btnRole =
+        "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
   }
 
   async function getAcceptedLessons(studentId: string) {
@@ -70,16 +88,7 @@ export default function AcceptedDrivingLesson({
 
     if (error) {
       console.error("Fehler beim Laden der angenommennen Fahrstuden!", error);
-      toast.error("Fehler beim Laden der angenommennen Fahrstuden!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Fehler beim Laden der angenommennen Fahrstuden!");
       return;
     }
 
@@ -99,16 +108,18 @@ export default function AcceptedDrivingLesson({
 
   return (
     <div
-      className={`rounded-xl border ${borderColor} p-4 w-full   bg-app-surface`}
+      className={`w-full rounded-2xl border bg-white/[0.03] p-4 shadow-xl shadow-black/20 backdrop-blur ${borderColor}`}
     >
-      <div className="rounded-lg min-h-80 ">
+      <div className="min-h-80 rounded-lg">
         {acceptedLessons.length === 0 ? (
-          <div className="flex flex-col min-h-80 items-center justify-center text-sm text-slate-500 ">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <CalendarX2 className="h-6 w-6 text-green-700" />
+          <div className="flex min-h-80 flex-col items-center justify-center text-center text-sm text-slate-400">
+            <div
+              className={`flex h-12 w-12 items-center justify-center rounded-full ring-1 ${emptyBg}`}
+            >
+              <CalendarX2 className={`h-6 w-6 ${textColor}`} />
             </div>
 
-            <p className="mt-3 text-sm font-medium text-slate-200">
+            <p className="mt-3 text-xs font-medium text-slate-400">
               Keine Fahrstunde angenommen
             </p>
           </div>
@@ -119,100 +130,107 @@ export default function AcceptedDrivingLesson({
             return (
               <div
                 key={lesson.id}
-                className="mb-4 last:mb-0 border-b pb-4 last:border-none"
+                className="mb-4 border-b border-white/10 pb-4 last:mb-0 last:border-none last:pb-0"
               >
                 {role === "student" && variant === "hidden" && (
                   <>
-                    <div
-                      className="flex flex-col sm:flex-row sm:items-center gap-1
-                  sm:gap-2 mb-4 justify-between"
-                    >
+                    <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                       <h4
-                        className={`flex flex-col sm:flex-row sm:items-center gap-2 text-sm font-bold ${titleColor}`}
+                        className={`flex flex-col gap-2 text-sm font-bold sm:flex-row sm:items-center ${titleColor}`}
                       >
-                        <label className="flex gap-2">
-                          <CalendarDays className="text-slate-200" size={16} />
-                          <p className="text-slate-200 text-xs">Datum:</p>
+                        <label className="flex items-center gap-2">
+                          <CalendarDays className={textColor} size={16} />
+                          <p className="text-xs text-slate-400">Datum:</p>
                         </label>
 
-                        <span className="ml-7 sm:ml-0 text-xs text-slate-200">
+                        <span className="ml-7 text-xs font-semibold text-slate-100 sm:ml-0">
                           {lesson.lesson_date},{" "}
                           {lesson.lesson_time?.slice(0, 5)} Uhr
                         </span>
                       </h4>
                       <Button
+                        variant="ghost"
                         onClick={() => toggleOpen(lesson.id)}
-                        className="flex items-center gap-2 text-xs"
+                        className={`${btnBase} ${btnRole}`}
                       >
                         <ChevronDown
+                          size={14}
                           className={`transition-transform ${
                             isOpen ? "rotate-180" : ""
-                          }   `}
+                          }`}
                         />
                         Details ansehen
                       </Button>
                     </div>
-                    {isOpen && (
-                      <div className="mt-2 rounded bg-slate-700 p-4 transition">
-                        <div className="flex items-center gap-2 mb-3 text-slate-700 text-xs">
-                          <CalendarDays className="text-green-700 " size={16} />
 
-                          <span className="flex gap-1 text-slate-200">
+                    {isOpen && (
+                      <div className="mt-2 space-y-3 rounded-xl border border-white/5 bg-white/[0.04] p-4 text-xs text-slate-200 transition">
+                        <div className="flex items-center gap-2">
+                          <CalendarDays className={textColor} size={16} />
+
+                          <span className="flex gap-1">
                             Fahrstunde am -
-                            <strong>
+                            <strong className="text-slate-100">
                               {lesson.lesson_date},{" "}
                               {lesson.lesson_time?.slice(0, 5)} Uhr
                             </strong>
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 mb-5 text-slate-700 text-xs">
-                          <User className="text-green-700" size={16} />
+                        <div className="flex items-center gap-2">
+                          <User className={textColor} size={16} />
 
-                          <span className="flex gap-1 text-slate-200">
+                          <span className="flex gap-1">
                             Status -
-                            <p className="font-bold">
+                            <strong className="text-slate-100">
                               {lesson.status === "vergeben"
                                 ? " von dir gebucht"
                                 : lesson.status}
-                            </p>
+                            </strong>
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 mb-5 text-slate-700 text-xs">
-                          <GraduationCap
-                            className="text-green-700 "
-                            size={16}
-                          />
+                        <div className="flex items-center gap-2">
+                          <GraduationCap className={textColor} size={16} />
 
-                          <span className="text-slate-200">
+                          <span>
                             Fahrlehrer -
-                            <strong> {lesson.instructors.first_name}</strong>
+                            <strong className="text-slate-100">
+                              {" "}
+                              {lesson.instructors.first_name}
+                            </strong>
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 mb-5 text-slate-700 text-xs">
-                          <Timer className="text-green-700" size={16} />
+                        <div className="flex items-center gap-2">
+                          <Timer className={textColor} size={16} />
 
-                          <span className="text-slate-200">
-                            Dauer -<strong> {lesson.duration_minutes}</strong>
+                          <span>
+                            Dauer -
+                            <strong className="text-slate-100">
+                              {" "}
+                              {lesson.duration_minutes}
+                            </strong>
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 mb-5 text-slate-700 text-xs">
-                          <IdCard className="text-green-700" size={16} />
+                        <div className="flex items-center gap-2">
+                          <IdCard className={textColor} size={16} />
 
-                          <span className="flex gap-2">
+                          <span className="flex items-center gap-2">
                             {["AM", "A1", "A2", "A"].includes(
                               lesson.license_class,
                             ) ? (
-                              <Bike className="text-green-700" size={18} />
+                              <Bike className={textColor} size={16} />
                             ) : (
-                              <Car className="text-green-700" size={18} />
+                              <Car className={textColor} size={16} />
                             )}
-                            <span className="text-slate-200 ">
+                            <span>
                               Kategorie -
-                              <strong> {lesson.license_class}</strong>
+                              <strong className="text-slate-100">
+                                {" "}
+                                {lesson.license_class}
+                              </strong>
                             </span>
                           </span>
                         </div>

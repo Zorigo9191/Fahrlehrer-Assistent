@@ -1,11 +1,11 @@
 import { Button } from "@/components/button";
 import {
-  AlertTriangle,
   Ban,
   Bike,
   CalendarDays,
   Car,
   Check,
+  ChevronsUpDown,
   Clock,
   Dot,
   IdCard,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 import {
   acceptLessonByStudent,
   deleteLesson,
@@ -26,6 +26,17 @@ import {
   updateAvailableLesson,
 } from "../instructorDashBoard/instructorDashBoardItem/AppointmentService.ts";
 import type { Database } from "../../types/database.types.ts";
+import {
+  Command,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "../../components/command.tsx";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../components/popover.tsx";
 
 type Role = "student" | "instructor";
 
@@ -44,6 +55,24 @@ type AvailableLessonRow =
 type AvailableLessonUpdate =
   Database["public"]["Tables"]["available_lessons"]["Update"];
 
+/* Gemeinsame Styles */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
+
+const btnRose =
+  "border-rose-400/20 bg-rose-500/5 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-200";
+
+const modalOverlay =
+  "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md";
+
+const modalPanel =
+  "w-80 rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-black/60";
+
+const modalBtn = "flex-1 rounded-xl border text-xs transition";
+
 export default function DrivingLessonAppointment({
   role,
   instructorIds,
@@ -55,25 +84,39 @@ export default function DrivingLessonAppointment({
   let titleColor = "";
   let textColor = "";
   let borderColor = "";
+  let fieldFocus = "";
+  let btnRole = "";
 
   switch (role) {
     case "student":
-      titleColor = "text-green-700";
-      textColor = "text-green-700";
-      borderColor = "border-green-700";
+      titleColor = "text-emerald-300";
+      textColor = "text-emerald-300";
+      borderColor = "border-emerald-400/20";
+      fieldFocus =
+        "focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20";
+      btnRole =
+        "border-emerald-400/20 bg-emerald-500/5 text-emerald-300 hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-200";
       break;
 
     case "instructor":
-      titleColor = "text-blue-700";
-      textColor = "text-blue-700";
-      borderColor = "border-blue-700";
+      titleColor = "text-cyan-300";
+      textColor = "text-cyan-300";
+      borderColor = "border-cyan-400/20";
+      fieldFocus =
+        "focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20";
+      btnRole =
+        "border-cyan-400/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200";
       break;
 
     default:
-      titleColor = "text-black";
-      textColor = "text-black";
-      borderColor = "border-black";
+      titleColor = "text-slate-100";
+      textColor = "text-slate-200";
+      borderColor = "border-white/10";
+      fieldFocus = "focus:border-white/40 focus:ring-2 focus:ring-white/20";
+      btnRole = btnNeutral;
   }
+
+  const editField = `h-8 rounded-lg border border-white/10 bg-white/5 px-2.5 text-xs text-slate-100 outline-none transition ${fieldFocus} [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80`;
 
   const licenseClasses = [
     { value: "B197", type: "car", color: "text-blue-700" },
@@ -93,8 +136,6 @@ export default function DrivingLessonAppointment({
   const [activeAcceptId, setActiveAcceptId] = useState<number | null>(null);
   const [editingFormData, setEditingFormData] =
     useState<AvailableLessonRow | null>(null);
-
-  // const student = studentId;
 
   async function fetchLessons() {
     if (!instructorIds || instructorIds.length === 0) {
@@ -116,16 +157,7 @@ export default function DrivingLessonAppointment({
       }
     } catch (error) {
       console.error("Fehler beim Laden der Terminanfrage!", error);
-      toast.error("Fehler beim Laden der Terminanfrage!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Fehler beim Laden der Terminanfrage!");
     } finally {
       setLoading(false);
     }
@@ -170,16 +202,7 @@ export default function DrivingLessonAppointment({
         },
       });
 
-      toast.success("Terminanfrage erfolgreich aktualisiert!", {
-        unstyled: true,
-        icon: <Check className="h-5 w-5 text-green-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-          title: "text-green-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.success("Terminanfrage erfolgreich aktualisiert!");
 
       setEditingItemId(null);
       setEditingFormData(null);
@@ -187,16 +210,7 @@ export default function DrivingLessonAppointment({
       fetchLessons();
     } catch (error) {
       console.error("Fehler beim Speichern:", error);
-      toast.warning("Fehler beim Speichern", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.warning("Fehler beim Speichern");
     } finally {
       setLoading(false);
     }
@@ -208,32 +222,14 @@ export default function DrivingLessonAppointment({
       const { error } = await acceptLessonByStudent(lessonId);
       if (error) throw error;
 
-      toast.success("Terminanfrage erfolgreich angenommen!", {
-        unstyled: true,
-        icon: <Check className="h-5 w-5 text-green-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-          title: "text-green-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.success("Terminanfrage erfolgreich angenommen!");
 
       setActiveAcceptId(null);
       setRefreshKey((prev) => prev + 1);
       fetchLessons();
     } catch (error) {
       console.error("Fehler beim Annehmen:", error);
-      toast.warning("Fehler beim Annehmen des Termins", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.warning("Fehler beim Annehmen des Termins");
     }
   };
 
@@ -242,51 +238,41 @@ export default function DrivingLessonAppointment({
       await deleteLesson(lessonId);
       setLessons((prev) => prev.filter((lesson) => lesson.id !== lessonId));
       setRefreshKey((prev) => prev + 1);
-      toast.success("Termin Anfrage wurde gelöscht", {
-        unstyled: true,
-        icon: <Trash2 className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.delete("Termin Anfrage wurde gelöscht");
     } catch (error) {
       console.error("Fehler beim Löschen:", error);
-      toast.warning("Fehler beim Löschen", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.warning("Fehler beim Löschen");
     }
 
     setActiveDeleteId(null);
   };
 
   if (loading) {
-    return <div className="p-4 text-slate-500">Lade Termineanfrage...</div>;
+    return (
+      <div className="p-4 text-sm text-slate-400">Lade Termineanfrage...</div>
+    );
   }
 
   return (
-    <div className={`rounded-xl border p-4 ${borderColor}  `}>
-      {loading && <p className="text-center text-gray-500">Lade Anfragen...</p>}
+    <div
+      className={`rounded-2xl border bg-white/3 p-3 shadow-xl shadow-black/20 backdrop-blur ${borderColor}`}
+    >
+      {loading && (
+        <p className="text-center text-slate-400">Lade Anfragen...</p>
+      )}
 
       {lessons.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-center text-sm text-slate-500 p-3">
+        <div className="flex flex-col items-center justify-center p-3 py-10 text-center text-sm text-slate-400">
           <div
-            className={`flex h-12 w-12 items-center justify-center rounded-full ${
-              role === "student" ? "bg-green-100" : "bg-blue-100"
+            className={`flex h-12 w-12 items-center justify-center rounded-full ring-1 ${
+              role === "student"
+                ? "bg-emerald-500/10 ring-emerald-400/30"
+                : "bg-cyan-500/10 ring-cyan-400/30"
             }`}
           >
             <Route className={`h-6 w-6 ${textColor}`} />
           </div>
-          <p className="mt-3 text-sm font-medium text-slate-100">
+          <p className="mt-3 text-xs font-medium text-slate-400">
             Keine Fahrstundenanfrage.
           </p>
         </div>
@@ -332,27 +318,28 @@ export default function DrivingLessonAppointment({
           const lessonEditing = editingItemId === lesson.id;
 
           return (
-            <div key={lesson.id} className="mb-4 border-b pb-4 last:border-b-0">
+            <div
+              key={lesson.id}
+              className="mb-3 rounded-xl border border-white/5 bg-white/[0.02] p-4 transition last:mb-0 hover:border-white/10 hover:bg-white/[0.04]"
+            >
               {/* header für Anfrage */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 mb-4">
-                  <Zap className="text-yellow-500" size={20} />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 ring-1 ring-amber-400/30">
+                    <Zap className="text-amber-300" size={16} />
+                  </span>
 
                   <h2 className={`text-sm font-bold ${titleColor}`}>
                     Anfrage für Fahrstunde
                   </h2>
                 </div>
-                <div className="flex items-center gap-0.5 ">
-                  <Dot size={14} className={`${textColor}`} />
-                  <Dot className={`${textColor}`} />
-                  <p className="text-xs font-semibold text-slate-200">
-                    {lessonStatus}
-                  </p>
-                  <Dot className={`${textColor}`} />
-                  <Dot size={14} className={`${textColor}`} />
-                </div>
+                <p className="flex items-center rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200">
+                  <Dot size={18} className={textColor} />
+                  {lessonStatus}
+                </p>
               </div>
-              <div className="flex flex-col md:flex-row md:items-center gap-3 text-slate-200 p-3">
+
+              <div className="mt-4 flex flex-col gap-3 text-slate-200 md:flex-row md:items-center">
                 {/* Datum */}
                 <div className="flex items-center gap-2">
                   <CalendarDays className={textColor} size={16} />
@@ -363,10 +350,7 @@ export default function DrivingLessonAppointment({
                       onChange={(e) =>
                         handleLessonChange("lesson_date", e.target.value)
                       }
-                      className="border border-blue-700 h-7 px-2 rounded font-normal text-slate-200 text-xs w-full
-                      [&::-webkit-calendar-picker-indicator]:invert
-                      [&::-webkit-calendar-picker-indicator]:opacity-80
-                      "
+                      className={`w-full ${editField}`}
                     />
                   ) : (
                     <p className="text-xs font-semibold">
@@ -377,7 +361,7 @@ export default function DrivingLessonAppointment({
 
                 {/* Uhrzeit */}
                 <div className="flex items-center gap-2">
-                  <Clock className={`${textColor} size={18}`} />
+                  <Clock className={textColor} size={16} />
                   {lessonEditing ? (
                     <input
                       type="time"
@@ -385,9 +369,7 @@ export default function DrivingLessonAppointment({
                       onChange={(e) =>
                         handleLessonChange("lesson_time", e.target.value)
                       }
-                      className="border border-blue-700 h-7 px-2 rounded font-normal text-slate-200 text-xs w-full 
-                      [&::-webkit-calendar-picker-indicator]:invert
-                      [&::-webkit-calendar-picker-indicator]:opacity-80"
+                      className={`w-full ${editField}`}
                     />
                   ) : (
                     <p className="text-xs font-semibold">{formattedTime}</p>
@@ -396,7 +378,7 @@ export default function DrivingLessonAppointment({
 
                 {/* Dauer */}
                 <div className="flex items-center gap-2">
-                  <Timer className={`${textColor} size={18}`} />
+                  <Timer className={textColor} size={16} />
                   {lessonEditing ? (
                     <input
                       type="text"
@@ -404,7 +386,7 @@ export default function DrivingLessonAppointment({
                       onChange={(e) =>
                         handleLessonChange("duration_minutes", e.target.value)
                       }
-                      className="border border-blue-700 h-7 px-2 rounded font-normal text-slate-200 text-xs w-20"
+                      className={`w-20 ${editField}`}
                     />
                   ) : (
                     <p className="text-xs font-semibold">{duration} min</p>
@@ -412,31 +394,70 @@ export default function DrivingLessonAppointment({
                 </div>
 
                 {/* Klasse ändern */}
-                <div className="flex items-center gap-2 text-slate-200 text-sm">
-                  <IdCard size={20} className={` ${textColor} `} />
-                  <span className="flex text-xs items-center gap-2">
-                    {!lessonEditing && <strong>Klasse:</strong>}
+                <div className="flex items-center gap-2 text-sm text-slate-200">
+                  <IdCard size={16} className={textColor} />
+                  <span className="flex items-center gap-2 text-xs">
+                    {!lessonEditing && (
+                      <strong className="text-slate-400">Klasse:</strong>
+                    )}
                     {lessonEditing ? (
-                      <select
-                        value={editingFormData?.license_class || "B"}
-                        onChange={(e) =>
-                          handleLessonChange("license_class", e.target.value)
-                        }
-                        className="border border-blue-700 h-7 px-2 rounded font-normal text-slate-200 w-22 bg-app-elevated"
-                      >
-                        {licenseClasses.map((license) => (
-                          <option key={license.value} value={license.value}>
-                            {license.value}
-                          </option>
-                        ))}
-                      </select>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            role="combobox"
+                            style={{ colorScheme: "light" }}
+                            className={`w-24 justify-between bg-white font-normal  text-slate-400 hover:text-slate-300 ${editField}`}
+                          >
+                            <span className="truncate">
+                              {editingFormData?.license_class || "B"}
+                            </span>
+                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-60" />
+                          </Button>
+                        </PopoverTrigger>
+
+                        <PopoverContent
+                          style={{ colorScheme: "light" }}
+                          className="w-32 border-white/10 bg-white p-0 text-black"
+                        >
+                          <Command className="bg-white text-black">
+                            <CommandList className="bg-white text-black">
+                              <CommandGroup className="bg-white text-black">
+                                {licenseClasses.map((license) => (
+                                  <CommandItem
+                                    key={license.value}
+                                    value={license.value}
+                                    onSelect={() =>
+                                      handleLessonChange(
+                                        "license_class",
+                                        license.value,
+                                      )
+                                    }
+                                    className="bg-white text-black data-[selected=true]:bg-sky-500/40 data-[selected=true]:text-black"
+                                  >
+                                    <Check
+                                      className={`mr-2 h-4 w-4 ${
+                                        (editingFormData?.license_class ||
+                                          "B") === license.value
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      }`}
+                                    />
+                                    {license.value}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     ) : (
-                      <div className="flex items-center gap-1 ">
-                        <span>{currentClass}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold">{currentClass}</span>
                         {selectedLicense?.type === "bike" ? (
-                          <Bike className={` ${textColor} `} size={18} />
+                          <Bike className={textColor} size={16} />
                         ) : (
-                          <Car className={` ${textColor} `} size={18} />
+                          <Car className={textColor} size={16} />
                         )}
                       </div>
                     )}
@@ -445,16 +466,16 @@ export default function DrivingLessonAppointment({
               </div>
 
               {/* Buttons */}
-              <div className="flex gap-2 mt-5 flex-wrap px-3">
+              <div className="mt-5 flex flex-wrap gap-2">
                 {role === "student" && (
                   <>
                     <Button
                       variant="ghost"
                       disabled={lesson.status === "vergeben"}
-                      className="h-8 w-52 px-3 text-xs border border-slate-200 text-slate-200 hover:bg-green-700"
+                      className={`${btnBase} ${btnRole} w-52`}
                       onClick={() => setActiveAcceptId(lesson.id)}
                     >
-                      <Check size={14} className="mr-2 border-slate-200" />
+                      <Check size={14} />
                       {lesson.status === "vergeben"
                         ? "Bereits gebucht!"
                         : "Annehmen"}
@@ -463,19 +484,21 @@ export default function DrivingLessonAppointment({
                 )}
 
                 {activeAcceptId === lesson.id && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                    <div className=" rounded-xl shadow-lg p-6 w-80 bg-app-elevated">
-                      <h2 className="flex justify-center text-green-700 text-sm font-bold">
+                  <div className={modalOverlay}>
+                    <div className={modalPanel}>
+                      <h2
+                        className={`flex justify-center text-sm font-bold ${titleColor}`}
+                      >
                         Terminanfrage Annehmen?
                       </h2>
 
-                      <p className="text-xs  text-center text-slate-200 mt-2">
+                      <p className="mt-2 text-center text-xs text-slate-400">
                         Möchtest du diese Terminanfrage wirklich annehmen?
                       </p>
-                      <div className="flex gap-3 mt-5">
+                      <div className="mt-5 flex gap-3">
                         <Button
                           variant="ghost"
-                          className="flex-1 border text-xs border-slate-200 text-slate-200 hover:bg-slate-600"
+                          className={`${modalBtn} ${btnNeutral}`}
                           onClick={() => setActiveAcceptId(null)}
                         >
                           <Ban size={14} />
@@ -485,9 +508,9 @@ export default function DrivingLessonAppointment({
                         <Button
                           variant="ghost"
                           onClick={() => handleAcceptLesson(lesson.id)}
-                          className="flex-1 border border-slate-200 text-green-700 hover:bg-green-700 hover:text-slate-200 text-xs"
+                          className={`${modalBtn} ${btnRole}`}
                         >
-                          <Check />
+                          <Check size={14} />
                           Bestätigen
                         </Button>
                       </div>
@@ -498,14 +521,14 @@ export default function DrivingLessonAppointment({
                 {role === "instructor" && (
                   <>
                     {lessonEditing ? (
-                      <div className="flex gap-2 justify-start">
+                      <div className="flex flex-wrap justify-start gap-2">
                         <Button
                           variant="ghost"
                           onClick={() => {
                             setEditingItemId(null);
                             setEditingFormData(null);
                           }}
-                          className="flex items-center gap-2 h-8 px-4 text-xs border border-slate-200 text-slate-200 hover:bg-slate-600 w-42"
+                          className={`${btnBase} ${btnNeutral} w-52`}
                         >
                           <Ban size={14} /> Abbrechen
                         </Button>
@@ -514,16 +537,16 @@ export default function DrivingLessonAppointment({
                           onClick={() => {
                             handleSaveLesson();
                           }}
-                          className="flex items-center justify-center gap-2 h-8 px-4 text-xs border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200 w-42"
+                          className={`${btnBase} ${btnRole} w-52`}
                         >
                           <Save size={14} /> Speichern
                         </Button>
                       </div>
                     ) : (
-                      <div className="flex gap-2 flex-wrap">
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           variant="ghost"
-                          className="h-8 w-52 px-3 text-xs border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200 transition"
+                          className={`${btnBase} ${btnRole} w-52`}
                           onClick={() => handleStartEditLesson(lesson.id)}
                         >
                           <Pencil size={14} />
@@ -531,7 +554,7 @@ export default function DrivingLessonAppointment({
                         </Button>
                         <Button
                           variant="ghost"
-                          className="flex w-52 items-center gap-2 h-8 px-3 text-xs border border-slate-200 text-red-500 hover:bg-red-500 hover:text-slate-200 transition"
+                          className={`${btnBase} ${btnRose} w-52`}
                           onClick={() => setActiveDeleteId(lesson.id)}
                         >
                           <Trash2 size={14} />
@@ -541,29 +564,29 @@ export default function DrivingLessonAppointment({
                     )}
 
                     {activeDeleteId === lesson.id && (
-                      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                        <div className="bg-app-elevated rounded-xl shadow-lg p-6 w-80">
-                          <h2 className="text-sm text-blue-700 font-bold">
+                      <div className={modalOverlay}>
+                        <div className={modalPanel}>
+                          <h2 className="text-sm font-bold text-rose-300">
                             Terminanfrage löschen?
                           </h2>
 
-                          <p className="text-xs text-slate-200 mt-2">
+                          <p className="mt-2 text-xs text-slate-400">
                             Möchtest du diese Terminanfrage wirklich entfernen?
                           </p>
-                          <div className="flex gap-3 mt-5">
+                          <div className="mt-5 flex gap-3">
                             <Button
                               variant="ghost"
                               onClick={() => setActiveDeleteId(null)}
-                              className="flex-1 border border-slate-200 text-slate-200 text-xs hover:bg-slate-600"
+                              className={`${modalBtn} ${btnNeutral}`}
                             >
-                              <Ban />
+                              <Ban size={14} />
                               Abbrechen
                             </Button>
 
                             <Button
                               variant="ghost"
                               onClick={() => handleDeleteLesson(lesson.id)}
-                              className="flex-1 text-red-500 border border-slate-200 hover:bg-red-500 hover:text-slate-200 text-xs"
+                              className={`${modalBtn} ${btnRose}`}
                             >
                               <Trash2 size={14} />
                               Löschen

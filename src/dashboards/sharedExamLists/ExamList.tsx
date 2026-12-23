@@ -1,17 +1,11 @@
 import ExamCard from "./ExamCard";
 import ExamListHeader from "./ExamListHeader";
-import {
-  Ban,
-  Pencil,
-  Save,
-  Trash2,
-  X,
-  Plus,
-  AlertTriangle,
-} from "lucide-react";
+
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "../../components/button.tsx";
-import { toast } from "sonner";
+import { Ban, Pencil, Save, Trash2, X, Plus } from "lucide-react";
+import { appToast } from "@/toast/appToast.tsx";
 import { Input } from "../../components/input.tsx";
 import {
   deleteExamDay,
@@ -32,6 +26,27 @@ type ExamListProps = {
   instructorName: string;
 };
 
+/* Gemeinsame Styles */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
+
+const btnRose =
+  "border-rose-400/20 bg-rose-500/5 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-200";
+
+const modalOverlay =
+  "fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md";
+
+const modalPanel =
+  "w-80 rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-black/60";
+
+const modalBtn = "flex-1 rounded-xl border text-xs transition";
+
+const labelBadge =
+  "w-24 shrink-0 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300";
+
 export default function ExamList({
   role,
   showActions = false,
@@ -39,31 +54,33 @@ export default function ExamList({
   setActiveTab,
   refreshTrigger = 0,
 }: ExamListProps) {
-  let textColor = "";
+  const isInstructor = role === "instructor";
 
-  let acticeDateBorderStyle = "";
-  // let bgColor = "";
+  const textColor = isInstructor ? "text-cyan-300" : "text-amber-300";
+  const borderColor = isInstructor
+    ? "border-cyan-400/20"
+    : "border-amber-400/20";
 
-  switch (role) {
-    case "instructor":
-      textColor = "text-blue-700";
+  const activeDayStyle = isInstructor
+    ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200 shadow-lg shadow-cyan-500/10"
+    : "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-lg shadow-amber-500/10";
 
-      // bgColor = "bg-blue-700";
-      acticeDateBorderStyle = "border-blue-700 border-2";
-      break;
+  const inactiveDayStyle =
+    "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:bg-white/[0.06] hover:text-white";
 
-    case "office":
-      textColor = "text-orange-700";
+  const actionIconHover = isInstructor
+    ? "text-slate-400 hover:text-cyan-300"
+    : "text-slate-400 hover:text-amber-300";
 
-      acticeDateBorderStyle = "border-orange-500 border-2";
-      // bgColor = "bg-app-surface";
-      break;
+  const btnRole = isInstructor
+    ? "border-cyan-400/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200"
+    : "border-amber-400/20 bg-amber-500/5 text-amber-300 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200";
 
-    default:
-      textColor = "text-black";
+  const fieldFocus = isInstructor
+    ? "focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20"
+    : "focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20";
 
-    // bgColor = "bg-orange-500";
-  }
+  const editField = `h-8 flex-1 rounded-xl border border-white/10 bg-white/5 px-2.5 text-xs text-slate-100 outline-none transition ${fieldFocus} [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80`;
 
   const [examDays, setExamDays] = useState<any[]>([]);
   const [activeDayId, setActiveDayId] = useState<string | null>(null);
@@ -104,31 +121,11 @@ export default function ExamList({
     const { error } = await createExamSlot(payload);
 
     if (error) {
-      toast.error("Fehler beim Erstellen des Slots!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-gray-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-5 py-4 shadow-md",
-          title: "text-gray-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.error("Fehler beim Erstellen des Slots!");
       return;
     }
 
-    toast.success("Neuer Slot hinzugefügt!", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
-
+    appToast.success("Neuer Slot hinzugefügt!");
     await loadExamData();
   };
 
@@ -149,30 +146,11 @@ export default function ExamList({
 
     if (error) {
       console.error("SUPABASE FEHLER DETAILS:", error);
-
-      toast.error("Fehler beim Aktualisieren des Tages!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-gray-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-5 py-4 shadow-md",
-          title: "text-gray-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Fehler beim Aktualisieren des Tages!");
       return;
     }
 
-    toast.success("Prüfungstag wurde aktualisiert", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.success("Prüfungstag wurde aktualisiert");
 
     // Wenn mehr Plätze
     if (newSlotCount > oldSlotCount) {
@@ -193,8 +171,6 @@ export default function ExamList({
       const difference = oldSlotCount - newSlotCount;
 
       const slotsToDelete = currentDay.exam_slots.slice(-difference);
-      // -difference von hinten zählen   ["A", "B", "C", "D", "E"]; -> ["D", "E"]
-      // slice nimmt einen Teil eines Arrays heraus [1, 2, 3, 4, 5]; -> arr.slice(2) -> 2;
       for (const slot of slotsToDelete) {
         await deleteExamSlot(slot.id);
       }
@@ -212,34 +188,25 @@ export default function ExamList({
     const { error } = await deleteExamDay(dayId);
 
     if (error) {
-      toast.error("Fehler beim Löschen!");
+      appToast.error("Fehler beim Löschen!");
       return;
     }
 
     setShowDeleteDialog(null);
     await loadExamData();
-
-    toast.success("Prüfungstag wurde gelöscht", {
-      unstyled: true,
-      icon: <Trash2 className="h-5 w-5 text-red-500" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-        title: "text-red-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.delete("Prüfungstag wurde gelöscht");
   };
 
   return (
-    <div className="flex flex-col w-full  max-w-3xl mx-auto gap-6 py-6 bg-app-surface overflow-x-hidden">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-x-hidden py-6">
       <ExamListHeader
         role={role}
         setActiveTab={setActiveTab}
         instructorName={instructorName}
       />
 
-      <div className="flex gap-2 flex-wrap ">
+      {/* Prüfungstage */}
+      <div className="flex flex-wrap gap-2.5">
         {examDays.map((day) => {
           const formattedDate = new Date(day.exam_date).toLocaleDateString(
             "de-DE",
@@ -250,174 +217,183 @@ export default function ExamList({
             },
           );
           const slotsLength = day.exam_slots ? day.exam_slots.length : 0;
+          const isSelected = activeDayId === day.id;
 
           return (
             <div
               key={day.id}
-              className={`flex items-center gap-2 text-slate-200 border-2 px-1 p-1 transition rounded-md  ${
-                activeDayId === day.id ? `${acticeDateBorderStyle}` : textColor
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition backdrop-blur ${
+                isSelected ? activeDayStyle : inactiveDayStyle
               }`}
             >
               {showActions && (
-                <X
-                  size={20}
-                  className="cursor-pointer  text-slate-200 hover:text-orange-500 "
+                <button
+                  type="button"
                   onClick={() => setShowDeleteDialog(day.id)}
-                />
+                  className={`cursor-pointer rounded-md p-0.5 transition ${actionIconHover}`}
+                  aria-label="Prüfungstag löschen"
+                >
+                  <X size={15} />
+                </button>
               )}
 
               {showActions && (
-                <Pencil
-                  size={15}
-                  className="cursor-pointer  text-slate-200 hover:text-orange-500"
+                <button
+                  type="button"
                   onClick={() => {
                     setEditDayId(day.id);
                     setNewDate(day.exam_date);
                     setNewLicense(day.license_class);
                     setSlotCount(day.slots ?? "");
                   }}
-                />
+                  className={`cursor-pointer rounded-md p-0.5 transition ${actionIconHover}`}
+                  aria-label="Prüfungstag bearbeiten"
+                >
+                  <Pencil size={14} />
+                </button>
               )}
 
               {showActions && (
-                <Plus
-                  size={18}
-                  className="cursor-pointer  text-slate-200 hover:text-orange-500"
+                <button
+                  type="button"
                   onClick={() => handleAddSlotToDay(day.id, day.license_class)}
-                />
+                  className={`cursor-pointer rounded-md p-0.5 transition ${actionIconHover}`}
+                  aria-label="Slot hinzufügen"
+                >
+                  <Plus size={15} />
+                </button>
               )}
 
               <Button
                 variant="ghost"
                 onClick={() => setActiveDayId(day.id)}
-                className="flex items-center gap-1.5 font-medium p-0 h-auto hover:bg-transparent"
+                className="flex h-auto items-center gap-1.5 p-0 text-xs font-semibold text-inherit hover:bg-transparent hover:text-inherit"
               >
-                <span className="text-xs text-slate-200 font-bold">
-                  {formattedDate}
-                </span>
-
-                <span className="text-xs text-slate-200 font-bold">
-                  ({day.license_class})
-                </span>
-                <span className="text-xs text-slate-200 ">
-                  ({slotsLength} Plätze)
-                </span>
+                <span>{formattedDate}</span>
+                <span className={textColor}>({day.license_class})</span>
+                <span className="text-slate-400">({slotsLength} Plätze)</span>
               </Button>
 
-              {showDeleteDialog === day.id && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                  <div className="bg-app-elevated flex flex-col items-center rounded-xl shadow-lg p-6 w-80">
-                    <h2 className="text-sm font-bold text-slate-200">
-                      Datum löschen?
-                    </h2>
+              {showDeleteDialog === day.id &&
+                createPortal(
+                  <div className={modalOverlay}>
+                    <div
+                      className={`${modalPanel} flex flex-col items-center text-center`}
+                    >
+                      <h2 className="text-sm font-bold text-rose-300">
+                        Datum löschen?
+                      </h2>
 
-                    <p className="flex w-full justify-center text-xs text-slate-200 mt-2">
-                      Möchtest du wirklich diesen Prüfungstag löschen?
-                    </p>
+                      <p className="mt-2 text-xs text-slate-400">
+                        Möchtest du wirklich diesen Prüfungstag löschen?
+                      </p>
 
-                    <span className="bg-gray-300 text-xs font-semibold text-gray-600 px-2 py-1 rounded-md mt-2">
-                      {formattedDate}
-                    </span>
+                      <span className="mt-3 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200">
+                        {formattedDate}
+                      </span>
 
-                    <div className="flex gap-3 mt-5">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setShowDeleteDialog(null)}
-                        className="flex-1 text-slate-200 border-slate-200 border hover:bg-slate-600"
-                      >
-                        <Ban />
-                        Abbrechen
-                      </Button>
+                      <div className="mt-5 flex w-full gap-3">
+                        <Button
+                          variant="ghost"
+                          onClick={() => setShowDeleteDialog(null)}
+                          className={`${btnBase} ${btnNeutral} ${modalBtn}`}
+                        >
+                          <Ban size={14} />
+                          Abbrechen
+                        </Button>
 
-                      <Button
-                        variant="ghost"
-                        onClick={() => handleDeleteExamDay(day.id)}
-                        className="flex-1 text-red-500 border border-slate-200 hover:bg-red-500 hover:text-slate-200"
-                      >
-                        <Trash2 size={14} />
-                        Löschen
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editDayId === day.id && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                  <div className="bg-app-elevated flex flex-col items-center rounded-xl shadow-lg p-6 w-80">
-                    <h2 className="text-sm font-bold text-slate-200">
-                      Datum bearbeiten?
-                    </h2>
-
-                    <div className="space-y-2 w-full">
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="w-28 bg-gray-300  font-semibold text-gray-600 px-1 py-1 rounded-md text-xs">
-                          Datum
-                        </span>
-                        <Input
-                          className="border border-gray-500 h-7 text-slate-200"
-                          value={newDate}
-                          onChange={(e) => setNewDate(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="w-28 bg-gray-300 text-xs font-semibold text-gray-600 px-1 py-1 rounded-md">
-                          Klassen
-                        </span>
-                        <Input
-                          className="border border-gray-500 h-7 text-slate-200"
-                          value={newLicense}
-                          onChange={(e) => setNewLicense(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="w-28 bg-gray-300 text-xs font-semibold text-gray-600 px-1 py-1 rounded-md">
-                          Slots
-                        </span>
-                        <Input
-                          className="border border-gray-500 h-7 text-slate-200"
-                          value={slotCount}
-                          onChange={(e) => setSlotCount(e.target.value)}
-                          placeholder="Anzahl"
-                        />
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleDeleteExamDay(day.id)}
+                          className={`${btnBase} ${btnRose} ${modalBtn}`}
+                        >
+                          <Trash2 size={14} />
+                          Löschen
+                        </Button>
                       </div>
                     </div>
+                  </div>,
+                  document.body,
+                )}
 
-                    <div className="flex gap-3 mt-5">
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          setEditDayId(null);
-                          setNewDate("");
-                          setNewLicense("");
-                          setSlotCount("");
-                        }}
-                        className="flex-1 text-slate-200 text-xs border border-slate-200 hover:bg-slate-600 "
+              {editDayId === day.id &&
+                createPortal(
+                  <div className={modalOverlay}>
+                    <div className={modalPanel}>
+                      <h2
+                        className={`text-center text-sm font-bold ${textColor}`}
                       >
-                        <Ban />
-                        Abbrechen
-                      </Button>
+                        Datum bearbeiten?
+                      </h2>
 
-                      <Button
-                        variant="ghost"
-                        onClick={handleUpdateExamDate}
-                        className="flex-1 text-red-500 hover:bg-red-500 border border-slate-200  hover:text-slate-200 text-xs"
-                      >
-                        <Save size={14} />
-                        Speichern
-                      </Button>
+                      <div className="mt-4 space-y-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className={labelBadge}>Datum</span>
+                          <Input
+                            type="date"
+                            className={editField}
+                            value={newDate}
+                            onChange={(e) => setNewDate(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className={labelBadge}>Klassen</span>
+                          <Input
+                            className={editField}
+                            value={newLicense}
+                            onChange={(e) => setNewLicense(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className={labelBadge}>Slots</span>
+                          <Input
+                            className={editField}
+                            value={slotCount}
+                            onChange={(e) => setSlotCount(e.target.value)}
+                            placeholder="Anzahl"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-5 flex gap-3">
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            setEditDayId(null);
+                            setNewDate("");
+                            setNewLicense("");
+                            setSlotCount("");
+                          }}
+                          className={`${btnBase} ${btnNeutral} ${modalBtn}`}
+                        >
+                          <Ban size={14} />
+                          Abbrechen
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          onClick={handleUpdateExamDate}
+                          className={`${btnBase} ${btnRole} ${modalBtn}`}
+                        >
+                          <Save size={14} />
+                          Speichern
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                  </div>,
+                  document.body,
+                )}
             </div>
           );
         })}
       </div>
 
-      <div className={` flex flex-col gap-4 p-4 rounded-sm `}>
+      {/* Slots-Container */}
+      <div
+        className={`flex flex-col gap-4 rounded-2xl border bg-white/[0.03] p-4 shadow-xl shadow-black/20 backdrop-blur ${borderColor}`}
+      >
         {activeSlots.length > 0 ? (
           activeSlots.map((slot: any) => (
             <ExamCard
@@ -428,7 +404,7 @@ export default function ExamList({
             />
           ))
         ) : (
-          <p className="text-slate-200  text-sm italic text-center py-4">
+          <p className="py-6 text-center text-xs font-medium text-slate-400">
             Keine Slots für diesen Tag vorhanden.
           </p>
         )}

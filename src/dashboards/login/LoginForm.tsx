@@ -15,6 +15,16 @@ interface LoginFormProps {
 
 export function LoginForm({ buttonColor, role }: LoginFormProps) {
   const navigate = useNavigate();
+
+  // Fokus-Rahmen in der Farbe der jeweiligen Rolle
+  const focusColor =
+    role === "student"
+      ? "focus:!border-emerald-400 focus-visible:!border-emerald-400 focus-visible:!ring-2 focus-visible:!ring-emerald-400/40"
+      : role === "instructor"
+        ? "focus:!border-cyan-400 focus-visible:!border-cyan-400 focus-visible:!ring-2 focus-visible:!ring-cyan-400/40"
+        : role === "office"
+          ? "focus:!border-amber-400 focus-visible:!border-amber-400 focus-visible:!ring-2 focus-visible:!ring-amber-400/40"
+          : "focus:!border-white/40 focus-visible:!border-white/40 focus-visible:!ring-2 focus-visible:!ring-white/20";
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
@@ -89,16 +99,24 @@ export function LoginForm({ buttonColor, role }: LoginFormProps) {
   }
 
   return (
-    <form onSubmit={handleLogin} className=" max-w-sm mx-auto text-slate-200">
+    <form
+      onSubmit={handleLogin}
+      className="mx-auto w-full max-w-sm text-slate-200"
+    >
       <FieldGroup className="space-y-5 sm:space-y-6">
         {error && (
-          <div className="p-3 text-sm text-red-500 bg-red-50 rounded-xl border border-red-200">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300 backdrop-blur-sm">
             {error}
           </div>
         )}
 
         <Field>
-          <FieldLabel htmlFor="email">E-Mail-Adresse</FieldLabel>
+          <FieldLabel
+            htmlFor="email"
+            className="text-xs font-medium uppercase tracking-wider text-slate-400"
+          >
+            E-Mail-Adresse
+          </FieldLabel>
 
           <Input
             id="email"
@@ -106,20 +124,17 @@ export function LoginForm({ buttonColor, role }: LoginFormProps) {
             type="email"
             placeholder="max@mustermann.de"
             required
-            className="
-              h-12
-              w-full
-              rounded-xl
-              px-4
-              text-base
-              md:h-10
-            
-            "
+            className={`h-12 w-full rounded-xl border-white/10 bg-white/5 px-4 text-base text-white placeholder:text-slate-500 transition outline-none focus-visible:bg-white/10 ${focusColor} md:h-11`}
           />
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="password">Passwort</FieldLabel>
+          <FieldLabel
+            htmlFor="password"
+            className="text-xs font-medium uppercase tracking-wider text-slate-400"
+          >
+            Passwort
+          </FieldLabel>
 
           <div className="relative">
             <Input
@@ -128,20 +143,13 @@ export function LoginForm({ buttonColor, role }: LoginFormProps) {
               type={showPassword ? "text" : "password"}
               placeholder="••••••••••••••••"
               required
-              className="
-                h-12
-                w-full
-                rounded-xl
-                px-4
-                text-base
-                md:h-10
-              "
+              className={`h-12 w-full rounded-xl border-white/10 bg-white/5 pl-4 pr-12 text-base text-white placeholder:text-slate-500 transition outline-none focus-visible:bg-white/10 ${focusColor} md:h-11`}
             />
 
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-200 hover:text-gray-700"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-white"
             >
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
@@ -156,9 +164,16 @@ export function LoginForm({ buttonColor, role }: LoginFormProps) {
             h-12
             w-full
             rounded-xl
+            font-semibold
+            tracking-wide
             text-white
-            md:h-10
-            text-xs
+            transition
+            duration-300
+            hover:-translate-y-0.5
+            disabled:opacity-60
+            disabled:hover:translate-y-0
+            md:h-11
+            text-sm
             ${buttonColor}
           `}
         >

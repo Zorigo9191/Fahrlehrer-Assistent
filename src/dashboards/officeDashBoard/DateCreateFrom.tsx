@@ -9,15 +9,31 @@ import {
 import { Input } from "@/components/input";
 import { Label } from "@/components/label";
 import { Button } from "@/components/button";
-import { AlertTriangle, Ban, Save } from "lucide-react";
+import { Ban, CalendarPlus, Save } from "lucide-react";
 import { useState } from "react";
 import { createExamDay, getExamDays } from "./officeService/OfficeService.ts";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 
 type DateCreateFormProps = {
   onClose: () => void;
   onSaved: () => void;
 };
+
+/* Gemeinsame Styles */
+const labelBase =
+  "text-[11px] font-semibold uppercase tracking-wider text-amber-300";
+
+const fieldBase =
+  "h-9 rounded-xl border-white/10 bg-white/5 px-3 text-xs text-slate-100 placeholder:text-slate-500 transition outline-none focus-visible:bg-white/10 focus:!border-amber-400 focus-visible:!border-amber-400 focus-visible:!ring-2 focus-visible:!ring-amber-400/40 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80";
+
+const btnBase =
+  "flex h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnAmber =
+  "border-amber-400/20 bg-amber-500/5 text-amber-300 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
 
 export default function DateCreateForm({
   onClose,
@@ -34,16 +50,7 @@ export default function DateCreateForm({
     );
 
     if (dateAlreadyExists) {
-      toast.error("Achtung: Dieses Datum existiert bereits!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-gray-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Achtung: Dieses Datum existiert bereits!");
       return;
     }
 
@@ -57,29 +64,11 @@ export default function DateCreateForm({
     if (dayError || !newDayData) {
       console.error("Fehler beim Erstellen des Prüfungstages:", dayError);
 
-      toast.error("Fehler beim Speichern des Prüfungstages!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-red-600" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Fehler beim Speichern des Prüfungstages!");
       return;
     }
 
-    toast.success("Prüfungstag und Slots erfolgreich erstellt!", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-600" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.success("Prüfungstag und Slots erfolgreich erstellt!");
     setExamDate("");
     setLicense("");
     setSlots("");
@@ -89,28 +78,30 @@ export default function DateCreateForm({
   }
 
   return (
-    <div className="flex justify-center items-center min-h-90 bg-app-elevated p-4 overflow-x-hidden">
-      <Card className="w-full max-w-lg shadow-lg border-orange-600 mt-8">
-        <CardHeader>
-          <CardTitle className="text-sm font-bold text-orange-500">
+    <div className="flex w-full items-center justify-center overflow-x-hidden pt-6">
+      <Card className="w-full max-w-lg border-0 bg-transparent py-0 text-slate-300 shadow-none">
+        <CardHeader className="border-b border-white/10 pb-4">
+          <CardTitle className="flex items-center gap-3 text-base font-semibold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-lg shadow-amber-500/30">
+              <CalendarPlus size={18} />
+            </span>
             Prüfungstag erstellen
           </CardTitle>
-          <CardDescription className="text-xs text-slate-200 ">
+          <CardDescription className="text-xs text-slate-400">
             Trage die Daten für den Prüfungstag ein. Die Plätze werden direkt
             als Slots generiert.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4  text-slate-200">
-          <div className="space-y-2 ">
-            <Label htmlFor="date" className="text-xs">
+        <CardContent className="space-y-4 pt-4 text-slate-200">
+          <div className="space-y-2">
+            <Label htmlFor="date" className={labelBase}>
               Prüfungsdatum
             </Label>
             <Input
               id="date"
               type="date"
-              className="[&::-webkit-calendar-picker-indicator]:invert
-              [&::-webkit-calendar-picker-indicator]:opacity-80 h-8"
+              className={fieldBase}
               value={examDay}
               onChange={(e) => setExamDate(e.target.value)}
               required
@@ -118,14 +109,14 @@ export default function DateCreateForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="klasse" className="text-xs">
+            <Label htmlFor="klasse" className={labelBase}>
               Klassen
             </Label>
             <Input
               id="klasse"
               type="text"
               value={license}
-              className="h-8"
+              className={fieldBase}
               onChange={(e) => setLicense(e.target.value)}
               placeholder="B, BE, A ..."
               required
@@ -133,7 +124,7 @@ export default function DateCreateForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="slots" className="text-xs">
+            <Label htmlFor="slots" className={labelBase}>
               Anzahl der Plätze
             </Label>
             <Input
@@ -152,13 +143,7 @@ export default function DateCreateForm({
               }}
               placeholder="8"
               required
-              className="
-              h-8 w-15
-              [&::-webkit-inner-spin-button]:h-6
-              [&::-webkit-inner-spin-button]:w-4
-              [&::-webkit-inner-spin-button]:-mr-1
-            
-            "
+              className={`${fieldBase} w-20`}
             />
           </div>
         </CardContent>
@@ -169,18 +154,18 @@ export default function DateCreateForm({
               variant="ghost"
               type="button"
               onClick={saveExamDate}
-              className="h-8 w-full px-3 text-xs border border-slate-200 text-orange-500 hover:bg-orange-500 hover:text-slate-200"
+              className={`${btnBase} ${btnAmber}`}
             >
-              <Save className="mr-2 h-4 w-4" />
+              <Save size={14} />
               Speichern
             </Button>
             <Button
               type="button"
               variant="ghost"
               onClick={onClose}
-              className="h-8 w-full px-3 text-xs border border-slate-200 text-slate-200 hover:bg-slate-600 hover:text-slate-200"
+              className={`${btnBase} ${btnNeutral}`}
             >
-              <Ban className="mr-2 h-4 w-4" />
+              <Ban size={14} />
               Abbrechen
             </Button>
           </div>

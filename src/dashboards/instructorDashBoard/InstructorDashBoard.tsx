@@ -13,13 +13,13 @@ import {
   House,
   Users,
   CalendarPlus,
-  AlertTriangle,
   Save,
   Timer,
   CalendarClock,
   Ban,
 } from "lucide-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import StudentList from "../sharedStudentComponents/StudentList.tsx";
 
@@ -31,7 +31,7 @@ import {
   getAcceptedLessonsByStudent,
   updateAcceptedLesson,
 } from "../officeDashBoard/instructorService/InstructorService.ts";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 import type { Database } from "../../types/database.types.ts";
 import { supabase } from "../../lib/supabase.ts";
 import { deleteLesson } from "./instructorDashBoardItem/AppointmentService.ts";
@@ -65,6 +65,9 @@ type AcceptedlessonRow =
       id: string;
     } | null;
   };
+
+const modalOverlay =
+  "fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-md";
 
 export default function InstructorDashBoard() {
   const navigate = useNavigate();
@@ -124,16 +127,7 @@ export default function InstructorDashBoard() {
 
     if (error) {
       console.error("Fehler beim Laden von angennomenen Fahrstuden!", error);
-      toast.warning("Fehler beim Laden von angennomenen Fahrstuden!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.warning("Fehler beim Laden von angennomenen Fahrstuden!");
       return;
     }
 
@@ -177,18 +171,7 @@ export default function InstructorDashBoard() {
 
     if (error) {
       console.error("Fehler beim Aktualisieren:", error);
-
-      toast.error("Fahrstunde konnte nicht aktualisiert werden!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.error("Fahrstunde konnte nicht aktualisiert werden!");
       return;
     }
 
@@ -200,17 +183,7 @@ export default function InstructorDashBoard() {
       );
 
       setEditingLessonId(null);
-
-      toast.success("Angenommene Fahrstunde wurde aktualisiert!", {
-        unstyled: true,
-        icon: <Save className="h-5 w-5 text-green-400" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-          title: "text-green-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.success("Angenommene Fahrstunde wurde aktualisiert!");
     }
   };
 
@@ -242,29 +215,10 @@ export default function InstructorDashBoard() {
       setAcceptedLessons((prev) =>
         prev.filter((lesson) => lesson.id !== lessonId),
       );
-
-      toast.success("angenommene Fahrstunde wurde gelöscht", {
-        unstyled: true,
-        icon: <Trash2 className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.delete("Angenommene Fahrstunde wurde gelöscht");
     } catch (error) {
       console.error("Fehler beim Löschen:", error);
-      toast.warning("Fehler beim Löschen", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.warning("Fehler beim Löschen");
     } finally {
       setActiveDeleteId(null);
     }
@@ -293,38 +247,47 @@ export default function InstructorDashBoard() {
   );
 
   if (!instructorId) {
-    return <div>Lädt Fahrlehrer...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Lädt Fahrlehrer...
+      </div>
+    );
   }
 
   const instructorDashBoard = (
-    <div className="flex flex-col w-full max-w-3xl mx-auto gap-6 py-6  bg-app-surface overflow-x-hidden">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-x-clip py-6">
       {/* Header */}
-      <div className="flex gap-1 w-full bg-blue-700 py-2 px-3 rounded-xl text-slate-200">
-        <div className="flex items-center w-full justify-between">
-          <h1 className="text-slate-200 text-sm font-bold flex items-center gap-2 p-3">
-            <GraduationCap size={22} />
+      <div className="relative w-full overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-500/20 via-sky-500/10 to-transparent px-4 py-3 text-slate-100 shadow-[0_10px_40px_-15px_rgba(34,211,238,0.5)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="relative flex w-full items-center justify-between gap-2">
+          <h1 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-lg shadow-cyan-500/30 ring-1 ring-white/20">
+              <GraduationCap size={20} />
+            </span>
             Fahrlehrer Dashboard
           </h1>
 
-          <p className="text-sm font-semibold">Fahrlehrer - {instructorName}</p>
+          <p className="rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-100">
+            Fahrlehrer · {instructorName}
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row justify-between gap-4 items-start md:items-center">
+      <div className="relative z-30 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         {/* Prüfungsliste & Benachrichtigungen */}
-        <div className="flex gap-2 items-center text-sm text-slate-200">
-          <ClipboardList size={18} className="text-blue-700 " /> Angenommene
+        <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-100">
+          <ClipboardList size={18} className="text-cyan-400" /> Angenommene
           Fahrstunden
-          <div className="relative" ref={notificationRef}>
+          <div className="relative z-30" ref={notificationRef}>
             <button
               type="button"
               onClick={() => setShowNotifications((prev) => !prev)}
-              className="relative flex cursor-pointer items-center justify-center p-1"
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 transition hover:border-cyan-400/40 hover:bg-cyan-500/10"
             >
-              <Bell className="text-yellow-500" size={20} />
+              <Bell className="relative z-10 text-cyan-300" size={18} />
 
               {notificationCount > 0 && (
-                <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-lg shadow-rose-500/40 ring-2 ring-slate-950">
                   {notificationCount > 99 ? "99+" : notificationCount}
                 </span>
               )}
@@ -332,8 +295,8 @@ export default function InstructorDashBoard() {
 
             {/* Dropdown */}
             {showNotifications && (
-              <div className="absolute -left-50 top-9 z-50 w-80 rounded-lg border-2 bg-blue-700 p-3 shadow-xl  border-app-border">
-                <h3 className="mb-3 text-xs font-bold text-slate-200">
+              <div className="absolute -left-44 top-11 z-50 w-80 rounded-2xl border border-white/10 bg-slate-900/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl">
+                <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
                   Angenommen von
                 </h3>
 
@@ -344,10 +307,10 @@ export default function InstructorDashBoard() {
                     return (
                       <div
                         key={lesson.id}
-                        className={`rounded-lg border p-2 ${
+                        className={`rounded-xl border p-2.5 transition ${
                           isNew
-                            ? "border-gray-300 bg-app-surface text-slate-200"
-                            : "border-gray-200 bg-gray-100 text-gray-400"
+                            ? "border-cyan-400/30 bg-cyan-500/10 text-slate-100"
+                            : "border-white/5 bg-white/[0.03] text-slate-500"
                         }`}
                       >
                         <div className="text-xs font-semibold">
@@ -379,12 +342,12 @@ export default function InstructorDashBoard() {
         </div>
 
         {/* Anfrage erstellen + Abmelden */}
-        <div className="flex flex-col md:flex-row w-full md:w-auto justify-end gap-3">
+        <div className="flex w-full flex-col justify-end gap-3 md:w-auto md:flex-row">
           <div className="w-full md:w-auto">
             <Button
               variant="ghost"
               onClick={() => setAppointmentDialog(true)}
-              className="flex items-center justify-center w-full md:w-auto gap-2 h-8 px-3 text-xs  text-blue-700 hover:bg-blue-700 hover:text-slate-200 font-bold border border-slate-200 transition"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-semibold text-cyan-300 backdrop-blur transition hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200 md:w-auto"
             >
               <CalendarPlus size={16} />
               Anfrage erstellen
@@ -402,7 +365,7 @@ export default function InstructorDashBoard() {
           <Button
             variant="ghost"
             onClick={() => navigate("/")}
-            className="flex items-center justify-center w-full md:w-auto gap-2 h-8 px-3 text-xs  text-blue-700 hover:bg-blue-700 hover:text-slate-200 font-bold border border-slate-200 transition"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-semibold text-cyan-300 backdrop-blur transition hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200 md:w-auto"
           >
             <LogOut size={16} />
             Abmelden
@@ -420,19 +383,17 @@ export default function InstructorDashBoard() {
       />
 
       {/* Angenommene Fahrstunde */}
-      <h2 className="flex gap-1 w-full text-sm justify-center bg-blue-700 py-2 px-3 rounded-xl text-white">
+      <h2 className="flex w-full items-center gap-2 text-sm font-semibold tracking-tight text-slate-100">
+        <span className="h-4 w-1 rounded-full bg-linear-to-b from-cyan-400 to-sky-600" />
         Angenommene Fahrstunde
       </h2>
-      <div className="rounded-xl min-h-90 border border-blue-700 p-4">
+      <div className="min-h-90 rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-xl shadow-black/20 backdrop-blur">
         {acceptedLesson.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center text-sm text-slate-500 p-3">
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-full 
-                bg-blue-100"
-            >
-              <CalendarDays className="h-6 w-6 text-blue-700" />
+          <div className="flex flex-col items-center justify-center p-3 py-10 text-center text-sm text-slate-400">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-cyan-500/10 ring-1 ring-cyan-400/30">
+              <CalendarDays className="h-6 w-6 text-cyan-300" />
             </div>
-            <p className="mt-3 text-xs font-medium text-slate-700">
+            <p className="mt-3 text-xs font-medium text-slate-400">
               Keine Fahrstundenanfrage.
             </p>
           </div>
@@ -441,12 +402,15 @@ export default function InstructorDashBoard() {
             const isEditing = editingLessonId === lesson.id;
 
             return (
-              <div key={lesson.id} className="p-3  border-b border-b-blue-700">
+              <div
+                key={lesson.id}
+                className="mb-2 rounded-xl border border-white/5 bg-white/[0.02] p-4 transition last:mb-0 hover:border-cyan-400/20 hover:bg-white/[0.04]"
+              >
                 {isEditing ? (
                   <>
-                    <div className="flex flex-col md:flex-row items-start md:items-center gap-2 mb-3 text-slate-200 text-xs ">
+                    <div className="mb-3 flex flex-col items-start gap-2 text-xs text-slate-200 md:flex-row md:items-center">
                       <div className="flex items-center gap-2">
-                        <CalendarDays size={16} className="text-blue-700" />
+                        <CalendarDays size={16} className="text-cyan-400" />
                         <input
                           type="date"
                           value={editForm.lesson_date}
@@ -456,12 +420,10 @@ export default function InstructorDashBoard() {
                               lesson_date: e.target.value,
                             })
                           }
-                          className="border border-blue-700 rounded px-2 py-1 w-full 
-                          [&::-webkit-calendar-picker-indicator]:invert
-                          [&::-webkit-calendar-picker-indicator]:opacity-80 "
+                          className="w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-slate-100 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 [&::-webkit-calendar-picker-indicator]:opacity-80 [&::-webkit-calendar-picker-indicator]:invert"
                         />
                       </div>
-                      <CalendarClock size={16} className="text-blue-700" />
+                      <CalendarClock size={16} className="text-cyan-400" />
                       <input
                         type="time"
                         value={editForm.lesson_time}
@@ -471,15 +433,13 @@ export default function InstructorDashBoard() {
                             lesson_time: e.target.value,
                           })
                         }
-                        className="border border-blue-700 rounded px-2 py-1 w-full md:w-auto
-                        [&::-webkit-calendar-picker-indicator]:invert
-                        [&::-webkit-calendar-picker-indicator]:opacity-80 "
+                        className="w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-slate-100 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 md:w-auto [&::-webkit-calendar-picker-indicator]:opacity-80 [&::-webkit-calendar-picker-indicator]:invert"
                       />
                     </div>
 
-                    <div className="flex flex-col md:flex-row items-start md:items-center gap-2 mb-5 text-slate-700 text-xs ">
+                    <div className="mb-5 flex flex-col items-start gap-2 text-xs text-slate-200 md:flex-row md:items-center">
                       <div className="flex items-center gap-2">
-                        <User size={16} className="text-blue-700 " />
+                        <User size={16} className="text-cyan-400" />
                         <input
                           type="text"
                           value={editForm.license_class}
@@ -489,10 +449,10 @@ export default function InstructorDashBoard() {
                               license_class: e.target.value,
                             })
                           }
-                          className="border  border-blue-700  text-slate-200 rounded px-2 py-1 w-full"
+                          className="w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-slate-100 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20"
                         />
                       </div>
-                      <Timer size={16} className="text-blue-700 " />
+                      <Timer size={16} className="text-cyan-400" />
                       <input
                         type="number"
                         value={editForm.duration_minutes}
@@ -502,16 +462,16 @@ export default function InstructorDashBoard() {
                             duration_minutes: e.target.value,
                           })
                         }
-                        className="border border-blue-700  text-slate-200 rounded px-2 py-1 w-full md:w-auto"
+                        className="w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-slate-100 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 md:w-auto"
                       />
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex items-center gap-2 mb-3 text-xs  text-slate-200">
-                      <CalendarDays size={16} className="text-blue-700" />
+                    <div className="mb-3 flex items-center gap-2 text-xs text-slate-200">
+                      <CalendarDays size={16} className="text-cyan-400" />
 
-                      <span className="gap-1 flex text-xs ">
+                      <span className="flex gap-1 text-xs">
                         Vergebene Fahrstunde:
                         <strong>
                           am{" "}
@@ -528,17 +488,17 @@ export default function InstructorDashBoard() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 mb-5 text-slate-200 text-xs  ">
-                      <User size={16} className="text-blue-700" />
+                    <div className="mb-5 flex items-center gap-2 text-xs text-slate-200">
+                      <User size={16} className="text-cyan-400" />
 
-                      <span className="gap-1 flex">
+                      <span className="flex gap-1">
                         Angenommen von:
                         <strong>
                           {lesson.driving_students?.full_name} -{" "}
                           {lesson.license_class}
                         </strong>
                       </span>
-                      <span className="gap-1 flex text-xs ">
+                      <span className="flex gap-1 text-xs">
                         Dauer:
                         <strong>{lesson.duration_minutes}</strong>
                       </span>
@@ -546,13 +506,13 @@ export default function InstructorDashBoard() {
                   </>
                 )}
 
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex flex-wrap gap-2">
                   {isEditing ? (
                     <>
                       <Button
                         variant="ghost"
                         onClick={() => handleUpdate(lesson)}
-                        className="flex w-52 items-center gap-2 h-8 px-3 text-xs  border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200"
+                        className="flex h-9 w-52 items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-500/5 px-3 text-xs font-semibold text-cyan-300 transition hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200"
                       >
                         <Save size={14} />
                         Speichern
@@ -561,7 +521,7 @@ export default function InstructorDashBoard() {
                       <Button
                         variant="ghost"
                         onClick={handleCancelEdit}
-                        className="flex w-52 items-center gap-2 h-8 px-3 text-xs  border border-slate-200 text-slate-200 hover:bg-slate-600 hover:text-slate-200"
+                        className="flex h-9 w-52 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
                       >
                         <Ban />
                         Abbrechen
@@ -572,7 +532,7 @@ export default function InstructorDashBoard() {
                       <Button
                         variant="ghost"
                         onClick={() => handleStartEdit(lesson)}
-                        className="flex w-52 items-center gap-2 h-8 px-3 text-xs  border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200"
+                        className="flex h-9 w-52 items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-500/5 px-3 text-xs font-semibold text-cyan-300 transition hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200"
                       >
                         <Pencil size={14} />
                         Bearbeiten
@@ -580,7 +540,7 @@ export default function InstructorDashBoard() {
 
                       <Button
                         variant="ghost"
-                        className="flex w-52 items-center gap-2 h-8 px-3 text-xs  border border-slate-200 text-red-500 hover:bg-red-500 hover:text-slate-200"
+                        className="flex h-9 w-52 items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/5 px-3 text-xs font-semibold text-rose-300 transition hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-200"
                         onClick={() => setActiveDeleteId(lesson.id)}
                       >
                         <Trash2 size={14} />
@@ -589,39 +549,41 @@ export default function InstructorDashBoard() {
                     </>
                   )}
 
-                  {activeDeleteId === lesson.id && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                      <div className="bg-app-elevated border-app-border rounded-xl shadow-lg p-6 w-80 text-slate-200">
-                        <h2 className="text-sm font-bold text-blue-700">
-                          Angenommene Fahrstunde löschen?
-                        </h2>
+                  {activeDeleteId === lesson.id &&
+                    createPortal(
+                      <div className={modalOverlay}>
+                        <div className="w-80 rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-black/60">
+                          <h2 className="text-sm font-bold text-rose-300">
+                            Angenommene Fahrstunde löschen?
+                          </h2>
 
-                        <p className="text-xs mt-2">
-                          Möchtest du diese angenommene Fahrstunde wirklich
-                          entfernen?
-                        </p>
-                        <div className="flex gap-3 mt-5">
-                          <Button
-                            variant="ghost"
-                            onClick={() => setActiveDeleteId(null)}
-                            className="flex-1 border text-xs  border-slate-200 hover:bg-slate-600"
-                          >
-                            <Ban />
-                            Abbrechen
-                          </Button>
+                          <p className="mt-2 text-xs text-slate-400">
+                            Möchtest du diese angenommene Fahrstunde wirklich
+                            entfernen?
+                          </p>
+                          <div className="mt-5 flex gap-3">
+                            <Button
+                              variant="ghost"
+                              onClick={() => setActiveDeleteId(null)}
+                              className="flex-1 rounded-xl border border-white/10 bg-white/5 text-xs text-slate-300 hover:bg-white/10 hover:text-white"
+                            >
+                              <Ban />
+                              Abbrechen
+                            </Button>
 
-                          <Button
-                            variant="ghost"
-                            onClick={() => handleDeleteLesson(lesson.id)}
-                            className="flex-1 text-xs  border border-slate-200 text-red-500 hover:bg-red-500 transition hover:text-slate-200"
-                          >
-                            <Trash2 size={14} />
-                            Löschen
-                          </Button>
+                            <Button
+                              variant="ghost"
+                              onClick={() => handleDeleteLesson(lesson.id)}
+                              className="flex-1 rounded-xl border border-rose-400/30 bg-rose-500/10 text-xs text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-100"
+                            >
+                              <Trash2 size={14} />
+                              Löschen
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  )}
+                      </div>,
+                      document.body,
+                    )}
                 </div>
               </div>
             );
@@ -632,24 +594,30 @@ export default function InstructorDashBoard() {
   );
 
   return (
-    <div className="min-h-screen w-full bg-app-bg flex justify-center">
+    <div className="relative flex min-h-screen w-full justify-center overflow-x-clip bg-slate-950">
+      <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-sky-600/15 blur-3xl" />
       <div
         className="
-          w-full
+          relative
+          flex
           min-h-screen
-        
-          md:max-w-3xl
+          w-full
+          flex-col
+          overflow-x-clip
+          bg-slate-900/70
+          backdrop-blur-xl
           md:my-8
           md:min-h-[calc(100vh-4rem)]
+          md:max-w-3xl
           md:rounded-2xl
-          md:shadow-xl
+          md:border
+          md:border-white/10
+          md:shadow-2xl md:shadow-black/50
           lg:max-w-5xl
-          flex flex-col
-          overflow-hidden
-          bg-app-surface
         "
       >
-        <main className="flex-1 p-4 pb-8 flex flex-col  bg-app-surface">
+        <main className="flex flex-1 flex-col p-4 pb-8">
           <div className="flex-1">
             {activeTab === "dashboard" && instructorDashBoard}
             {activeTab === "pruefungsliste" && (
@@ -668,7 +636,7 @@ export default function InstructorDashBoard() {
             )}
           </div>
 
-          <div className="w-full mt-auto pt-4  ">
+          <div className="mt-auto w-full pt-4">
             <Footer
               activeTab={activeTab}
               setActiveTab={setActiveTab}

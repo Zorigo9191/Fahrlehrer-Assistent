@@ -1,11 +1,12 @@
 import { Button } from "@/components/button";
-import { AlertTriangle, Ban, Briefcase, Plus, Save, X } from "lucide-react";
+import { Ban, Briefcase, Plus, Save, X } from "lucide-react";
 import StudentDataBox from "./StudentDataBox";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DndContext } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
 import DropColumn from "./DropColumn";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 import {
   getExamDays,
   updateExamSlot,
@@ -37,6 +38,29 @@ type ExamSlot = {
 
 type ColumnId = "check" | "blocked" | "missing" | "ready";
 
+/* Gemeinsame Styles (Office-Stil) */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
+
+const btnAmber =
+  "border-amber-400/20 bg-amber-500/5 text-amber-300 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200";
+
+const modalOverlay =
+  "fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md";
+
+const modalPanel =
+  "w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-black/60 space-y-3";
+
+const modalBtn = "flex-1 rounded-xl border text-xs transition";
+
+const labelBadge = "text-xs font-semibold text-amber-300";
+
+const inputField =
+  "h-8 w-full rounded-xl border border-white/10 bg-white/5 px-2.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20";
+
 export default function StudentCheck({
   setActiveTab,
   officeName,
@@ -67,17 +91,7 @@ export default function StudentCheck({
     const { data, error } = await getExamDays(role);
 
     if (error) {
-      toast.warning("Fehler beim Laden der Prüfungsdaten", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.warning("Fehler beim Laden der Prüfungsdaten");
       return;
     }
 
@@ -172,17 +186,7 @@ export default function StudentCheck({
     const { error } = await updateExamSlotStatus(studentId, updateData);
 
     if (error) {
-      toast.warning("Fehler beim Speichern des Status!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.warning("Fehler beim Speichern des Status!");
       return;
     }
 
@@ -217,16 +221,7 @@ export default function StudentCheck({
       return updatedColumns;
     });
 
-    toast.success("Status erfolgreich aktualisiert", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.success("Status erfolgreich aktualisiert");
   };
 
   const handleSaveStudent = async () => {
@@ -245,30 +240,11 @@ export default function StudentCheck({
     );
 
     if (error) {
-      toast.warning("Fehler beim Aktualisieren der Schülerdaten", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.warning("Fehler beim Aktualisieren der Schülerdaten");
       return;
     }
 
-    toast.success("Schülerdaten gespeichert", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.success("Schülerdaten gespeichert");
 
     // Fenster schließen
     setEditingStudentDataBox(null);
@@ -289,30 +265,11 @@ export default function StudentCheck({
     );
 
     if (error) {
-      toast.warning("Fehler beim Speichern der Notiz", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-          title: "text-yellow-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
-
+      appToast.warning("Fehler beim Speichern der Notiz");
       return;
     }
 
-    toast.success("Notiz gespeichert", {
-      unstyled: true,
-      icon: <Save className="h-5 w-5 text-green-400" />,
-      classNames: {
-        toast:
-          "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-        title: "text-green-500 text-sm font-medium",
-        icon: "flex items-center justify-center",
-      },
-    });
+    appToast.success("Notiz gespeichert");
 
     setEditingNoteStudent(null);
 
@@ -320,182 +277,199 @@ export default function StudentCheck({
   };
 
   return (
-    <div className="flex flex-col w-full min-h-screen max-w-3xl mx-auto gap-6 py-6 bg-app-surface overflow-x-hidden text-sm ">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-x-hidden py-6 text-sm text-slate-200">
       {/* Header */}
-      <div className="flex gap-1 w-full bg-orange-500 py-2 px-3 rounded-xl text-white">
-        <div className="flex items-center w-full justify-between">
-          <h1 className="text-sm text-slate-200 font-bold flex items-center gap-2 p-3">
-            <Briefcase size={22} />
+      <div className="relative w-full overflow-hidden rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent px-4 py-3 text-slate-100 shadow-[0_10px_40px_-15px_rgba(251,191,36,0.35)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-400/20 blur-3xl" />
+        <div className="relative flex w-full items-center justify-between gap-2">
+          <h1 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-lg shadow-amber-500/30">
+              <Briefcase size={20} />
+            </span>
             Bearbeitung des Schülerstatus
           </h1>
 
-          <p className="text-sm font-semibold  text-slate-200">
-            Mitarbeiter - {officeName}
+          <p className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-amber-100">
+            Mitarbeiter · {officeName}
           </p>
         </div>
       </div>
-      <div className="flex justify-end gap-2 ">
+
+      <div className="flex justify-end gap-2">
         <Button
           variant="ghost"
           onClick={() => setActiveTab("dashboard")}
-          className="flex items-center gap-2 h-8 px-3 text-xs text-orange-500 hover:bg-orange-500 hover:text-slate-200 font-bold border border-slate-200 transition"
+          className={`${btnBase} ${btnAmber}`}
         >
-          <X />
+          <X size={15} />
           schließen
         </Button>
       </div>
 
       {/* Titels */}
-      <div className="grid grid-cols-4 w-full gap-2 rounded-2xl text-slate-200 bg-orange-500 p-3 overflow-x-hidden break-all text-sm ">
-        <h2 className="border-r border-gray-300 w-full flex justify-center font-bold">
+      <div className="grid w-full grid-cols-4 gap-2 overflow-x-hidden break-all rounded-2xl border border-amber-400/20 bg-slate-900/80 p-3 text-xs backdrop-blur">
+        <h2 className="flex w-full justify-center border-r border-white/10 font-bold text-slate-200">
           Zum Überprüfen
         </h2>
-        <h2 className="border-r border-gray-300 flex justify-center font-bold">
+        <h2 className="flex justify-center border-r border-white/10 font-bold text-rose-300">
           Antritt nicht möglich
         </h2>
-        <h2 className="border-r border-gray-300 flex justify-center font-bold">
+        <h2 className="flex justify-center border-r border-white/10 font-bold text-amber-300">
           Einiges fehlt
         </h2>
-        <h2 className="flex justify-center font-bold">Antritt möglich</h2>
+        <h2 className="flex justify-center font-bold text-emerald-300">
+          Antritt möglich
+        </h2>
       </div>
 
       {/* Columns */}
       <DndContext onDragEnd={handleDragEnd}>
         {/* Schüler update inputs für Studentdatabox */}
-        {editingStudentDataBox && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-            <div className="bg-app-elevated rounded-xl p-5 w-96 space-y-3">
-              <h2 className="flex justify-center font-bold text-sm text-orange-500">
-                Schüler bearbeiten
-              </h2>
+        {editingStudentDataBox &&
+          createPortal(
+            <div className={modalOverlay}>
+              <div className={modalPanel}>
+                <h2 className="text-center text-sm font-bold text-amber-300">
+                  Schüler bearbeiten
+                </h2>
 
-              <label className="text-orange-500 font-bold text-xs">Name:</label>
-              <input
-                className="border border-slate-200 text-slate-200 text-xs rounded p-2 w-full"
-                value={editingStudentDataBox.student_name ?? ""}
-                onChange={(e) =>
-                  setEditingStudentDataBox({
-                    ...editingStudentDataBox,
-                    student_name: e.target.value,
-                  })
-                }
-              />
-              <label className="text-orange-500 font-bold text-xs">
-                Klasse:
-              </label>
-              <input
-                className="border  border-slate-200 text-slate-200 text-xs rounded p-2 w-full"
-                value={editingStudentDataBox.license_class ?? ""}
-                onChange={(e) =>
-                  setEditingStudentDataBox({
-                    ...editingStudentDataBox,
-                    license_class: e.target.value,
-                  })
-                }
-              />
-              <label className="text-orange-500 font-bold text-xs">
-                Fahrlehrer:
-              </label>
-              <input
-                className="border  border-slate-200 text-slate-200 text-xs rounded p-2 w-full"
-                value={editingStudentDataBox.instructor_name ?? ""}
-                onChange={(e) =>
-                  setEditingStudentDataBox({
-                    ...editingStudentDataBox,
-                    instructor_name: e.target.value,
-                  })
-                }
-              />
+                <div className="space-y-2">
+                  <label className={labelBadge}>Name:</label>
+                  <input
+                    className={inputField}
+                    value={editingStudentDataBox.student_name ?? ""}
+                    onChange={(e) =>
+                      setEditingStudentDataBox({
+                        ...editingStudentDataBox,
+                        student_name: e.target.value,
+                      })
+                    }
+                  />
+                </div>
 
-              <label className="text-orange-500 font-bold text-xs">
-                Uhrzeit:
-              </label>
-              <input
-                className="border border-slate-200 text-slate-200 text-xs rounded p-2 w-full
-                  [&::-webkit-calendar-picker-indicator]:invert
-                  [&::-webkit-calendar-picker-indicator]:opacity-80"
-                type="time"
-                value={editingStudentDataBox.student_appointment ?? ""}
-                onChange={(e) =>
-                  setEditingStudentDataBox({
-                    ...editingStudentDataBox,
-                    student_appointment: e.target.value,
-                  })
-                }
-              />
+                <div className="space-y-2">
+                  <label className={labelBadge}>Klasse:</label>
+                  <input
+                    className={inputField}
+                    value={editingStudentDataBox.license_class ?? ""}
+                    onChange={(e) =>
+                      setEditingStudentDataBox({
+                        ...editingStudentDataBox,
+                        license_class: e.target.value,
+                      })
+                    }
+                  />
+                </div>
 
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setEditingStudentDataBox(null)}
-                  className="flex-1 text-slate-200 border border-slate-200 hover:bg-slate-600 text-xs"
-                >
-                  <Ban className="text-slate-200 " />
-                  Abbrechen
-                </Button>
+                <div className="space-y-2">
+                  <label className={labelBadge}>Fahrlehrer:</label>
+                  <input
+                    className={inputField}
+                    value={editingStudentDataBox.instructor_name ?? ""}
+                    onChange={(e) =>
+                      setEditingStudentDataBox({
+                        ...editingStudentDataBox,
+                        instructor_name: e.target.value,
+                      })
+                    }
+                  />
+                </div>
 
-                <Button
-                  onClick={handleSaveStudent}
-                  className="flex-1 text-orange-500 border border-slate-200 hover:bg-orange-500 hover:text-slate-200  text-xs "
-                >
-                  <Save size={14} />
-                  Speichern
-                </Button>
+                <div className="space-y-2">
+                  <label className={labelBadge}>Uhrzeit:</label>
+                  <input
+                    className={`${inputField} [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80`}
+                    type="time"
+                    value={editingStudentDataBox.student_appointment ?? ""}
+                    onChange={(e) =>
+                      setEditingStudentDataBox({
+                        ...editingStudentDataBox,
+                        student_appointment: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="mt-4 flex justify-end gap-3">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setEditingStudentDataBox(null)}
+                    className={`${btnBase} ${btnNeutral} ${modalBtn}`}
+                  >
+                    <Ban size={14} />
+                    Abbrechen
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    onClick={handleSaveStudent}
+                    className={`${btnBase} ${btnAmber} ${modalBtn}`}
+                  >
+                    <Save size={14} />
+                    Speichern
+                  </Button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </div>,
+            document.body,
+          )}
 
-        {/* // Notizen in StudentDataBox */}
-        {editingNoteStudent && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-            <div className="bg-app-elevated rounded-xl p-5 w-80 space-y-3">
-              <h2 className="text-center font-bold text-orange-500">
-                Grund eingeben
-              </h2>
+        {/* Notizen in StudentDataBox */}
+        {editingNoteStudent &&
+          createPortal(
+            <div className={modalOverlay}>
+              <div className={`${modalPanel} max-w-xs`}>
+                <h2 className="text-center text-sm font-bold text-amber-300">
+                  Grund eingeben
+                </h2>
 
-              <textarea
-                className="border rounded p-2 w-full h-24 resize-none border-slate-200 text-xs text-slate-200"
-                placeholder="etwas fehlt..."
-                value={editingNoteStudent.notes ?? ""}
-                onChange={(e) =>
-                  setEditingNoteStudent({
-                    ...editingNoteStudent,
-                    notes: e.target.value,
-                  })
-                }
-              />
+                <textarea
+                  className="h-24 w-full resize-none rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20"
+                  placeholder="etwas fehlt..."
+                  value={editingNoteStudent.notes ?? ""}
+                  onChange={(e) =>
+                    setEditingNoteStudent({
+                      ...editingNoteStudent,
+                      notes: e.target.value,
+                    })
+                  }
+                />
 
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setEditingNoteStudent(null)}
-                  className="flex-1 text-slate-200 border border-slate-200 hover:bg-slate-600 text-xs"
-                >
-                  <Ban className="text-slate-200" />
-                  Abbrechen
-                </Button>
+                <div className="mt-4 flex gap-3">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setEditingNoteStudent(null)}
+                    className={`${btnBase} ${btnNeutral} ${modalBtn}`}
+                  >
+                    <Ban size={14} />
+                    Abbrechen
+                  </Button>
 
-                <Button
-                  onClick={handleSaveNote}
-                  className="flex-1 text-orange-500 border border-slate-200 hover:bg-orange-500 hover:text-slate-200 text-xs"
-                >
-                  <Save size={14} />
-                  Speichern
-                </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={handleSaveNote}
+                    className={`${btnBase} ${btnAmber} ${modalBtn}`}
+                  >
+                    <Save size={14} />
+                    Speichern
+                  </Button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </div>,
+            document.body,
+          )}
 
         {/* Spalten (Columns), denen die StudentDataBox zugewiesen wird */}
-        <div className="grid grid-cols-4 w-full overflow-y-scroll gap-2 rounded-2xl bg-app-surface p-1 scrollbar-none">
+        <div className="grid w-full grid-cols-4 gap-2 overflow-y-scroll rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-xl shadow-black/20 backdrop-blur scrollbar-none">
           {/* Spalte 1: Check */}
           <DropColumn
             id="check"
-            className="border-r border-gray-300 flex flex-col gap-2 p-1 bg-gray-300 rounded-2xl"
+            className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-800/70 p-2"
           >
-            <Button className="h-16 rounded-xl border-2 border-dashed border-black text-black flex items-center justify-center hover:bg-gray-200">
+            <Button
+              variant="ghost"
+              className="flex h-16 items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-white/[0.02] text-slate-300 hover:border-white/30 hover:bg-white/[0.06] hover:text-white"
+            >
               <Plus />
             </Button>
             {columns.check.map((student) => (
@@ -519,9 +493,12 @@ export default function StudentCheck({
           {/* Spalte 2: Blocked */}
           <DropColumn
             id="blocked"
-            className="border-r border-gray-300 flex flex-col gap-2 p-1 bg-red-400 rounded-2xl"
+            className="flex flex-col gap-2 rounded-2xl border border-rose-400/20 bg-rose-950/35 p-2"
           >
-            <Button className="h-16 rounded-xl border-2 border-dashed border-black text-black flex items-center justify-center hover:bg-gray-200">
+            <Button
+              variant="ghost"
+              className="flex h-16 items-center justify-center rounded-xl border-2 border-dashed border-rose-400/25 bg-rose-500/5 text-rose-300 hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200"
+            >
               <Plus />
             </Button>
             {columns.blocked.map((student) => (
@@ -545,9 +522,12 @@ export default function StudentCheck({
           {/* Spalte 3: Missing */}
           <DropColumn
             id="missing"
-            className="border-r border-gray-300 flex flex-col gap-2 p-1 bg-orange-400 rounded-2xl"
+            className="flex flex-col gap-2 rounded-2xl border border-amber-400/20 bg-amber-950/35 p-2"
           >
-            <Button className="h-16 rounded-xl border-2 border-dashed border-black text-black flex items-center justify-center hover:bg-gray-200">
+            <Button
+              variant="ghost"
+              className="flex h-16 items-center justify-center rounded-xl border-2 border-dashed border-amber-400/25 bg-amber-500/5 text-amber-300 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-amber-200"
+            >
               <Plus />
             </Button>
             {columns.missing.map((student) => (
@@ -571,9 +551,12 @@ export default function StudentCheck({
           {/* Spalte 4: Ready */}
           <DropColumn
             id="ready"
-            className="border-r border-gray-300 flex flex-col gap-2 p-1 bg-green-400 rounded-2xl"
+            className="flex flex-col gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-950/35 p-2"
           >
-            <Button className="h-16 rounded-xl border-2 border-dashed border-black text-black flex items-center justify-center hover:bg-gray-200">
+            <Button
+              variant="ghost"
+              className="flex h-16 items-center justify-center rounded-xl border-2 border-dashed border-emerald-400/25 bg-emerald-500/5 text-emerald-300 hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-emerald-200"
+            >
               <Plus />
             </Button>
             {columns.ready.map((student) => (

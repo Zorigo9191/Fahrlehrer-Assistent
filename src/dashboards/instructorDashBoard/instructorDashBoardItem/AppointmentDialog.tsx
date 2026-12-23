@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Loader2, Save } from "lucide-react";
+import { Ban, CalendarPlus, Loader2, Save } from "lucide-react";
 import { Button } from "../../../components/button.tsx";
 import {
   Card,
@@ -11,9 +11,10 @@ import {
 import { Input } from "../../../components/input.tsx";
 import { Label } from "../../../components/label.tsx";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { createAvailableLesson } from "./AppointmentService.ts";
 import type { Database } from "../../../types/database.types.ts";
-import { toast } from "sonner";
+import { appToast } from "@/toast/appToast.tsx";
 
 type AvailableLessonInsert =
   Database["public"]["Tables"]["available_lessons"]["Insert"];
@@ -24,6 +25,16 @@ interface AppointmentDialogProps {
   instructorId: string;
   onSave?: (lesson: AvailableLessonInsert) => void;
 }
+
+/* Gemeinsame Styles */
+const labelBase =
+  "text-[11px] font-semibold uppercase tracking-wider text-cyan-300";
+
+const fieldBase =
+  "h-9 rounded-xl border-white/10 bg-white/5 px-3 text-xs text-slate-100 placeholder:text-slate-500 transition outline-none focus-visible:bg-white/10 focus:!border-cyan-400 focus-visible:!border-cyan-400 focus-visible:!ring-2 focus-visible:!ring-cyan-400/40 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80";
+
+const btnBase =
+  "flex h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function AppointmentDialog({
   appointmentDialog,
@@ -54,29 +65,11 @@ export default function AppointmentDialog({
       const { error } = await createAvailableLesson(newAvailableLesson);
 
       if (error) {
-        toast.warning("Die Fahrstundenanfrage kann nicht erstellt werden.", {
-          unstyled: true,
-          icon: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
-          classNames: {
-            toast:
-              "flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4 shadow-md",
-            title: "text-yellow-500 text-sm font-medium",
-            icon: "flex items-center justify-center",
-          },
-        });
+        appToast.warning("Die Fahrstundenanfrage kann nicht erstellt werden.");
         return;
       }
 
-      toast.success("Termin Anfrage wurde erfolgreich erstellt", {
-        unstyled: true,
-        icon: <Save className="h-5 w-5 text-green-400" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-5 py-4 shadow-md",
-          title: "text-green-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.success("Termin Anfrage wurde erfolgreich erstellt");
 
       if (onSave) {
         // Elternkomponente informieren, falls nötig
@@ -94,16 +87,7 @@ export default function AppointmentDialog({
           ? err.message
           : "Ein unbekannter Fehler ist aufgetreten";
 
-      toast.error(errorMessage, {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-red-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-5 py-4 shadow-md",
-          title: "text-red-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error(errorMessage);
     } finally {
       // Ladezustand in jedem Fall zurücksetzen
       setIsLoading(false);
@@ -112,126 +96,116 @@ export default function AppointmentDialog({
 
   return (
     <>
-      {appointmentDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 ">
-          <div className="relative w-full max-w-md rounded-xl bg-app-elevated p-6 shadow-2xl ">
-            <form onSubmit={handleSave}>
-              <Card className="w-full max-w-lg shadow-lg border-blue-700 mt-8 ">
-                <CardHeader>
-                  <CardTitle className="text-sm  justify-center flex font-bold text-blue-700">
-                    Anfrage für Fahrstunde
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-200">
-                    * Bitte alle Felder ausfüllen
-                  </CardDescription>
-                </CardHeader>
+      {appointmentDialog &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-md">
+            <div className="relative w-full max-w-md">
+              <form onSubmit={handleSave}>
+                <Card className="w-full rounded-2xl border border-white/10 bg-slate-900/95 py-5 text-slate-300 shadow-2xl shadow-cyan-500/10 ring-1 ring-white/5">
+                  <CardHeader className="border-b border-white/10 pb-4">
+                    <CardTitle className="flex items-center gap-3 text-base font-semibold text-white">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-lg shadow-cyan-500/30">
+                        <CalendarPlus size={18} />
+                      </span>
+                      Anfrage für Fahrstunde
+                    </CardTitle>
+                    <CardDescription className="text-xs text-slate-400">
+                      Bitte alle Felder ausfüllen
+                    </CardDescription>
+                  </CardHeader>
 
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="date"
-                      className="text-blue-700 font-bold text-xs"
-                    >
-                      Tag für Fahrstunde
-                    </Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      className="[&::-webkit-calendar-picker-indicator]:invert
-                                 [&::-webkit-calendar-picker-indicator]:opacity-80 text-slate-200 text-xs h-7"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="time"
-                      className="text-blue-700 font-bold text-xs"
-                    >
-                      Uhrzeit
-                    </Label>
-                    <Input
-                      id="time"
-                      type="time"
-                      className="[&::-webkit-calendar-picker-indicator]:invert
-                                 [&::-webkit-calendar-picker-indicator]:opacity-80 text-slate-200 text-xs h-7"
-                      value={time}
-                      onChange={(e) => setTime(e.target.value)}
-                      required
-                    />
-                  </div>
+                  <CardContent className="space-y-4 pt-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="date" className={labelBase}>
+                        Tag für Fahrstunde
+                      </Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        className={fieldBase}
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="time" className={labelBase}>
+                        Uhrzeit
+                      </Label>
+                      <Input
+                        id="time"
+                        type="time"
+                        className={fieldBase}
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="klasse"
-                      className="text-blue-700 font-bold text-xs"
-                    >
-                      Klasse
-                    </Label>
-                    <Input
-                      id="klasse"
-                      type="text"
-                      className="text-slate-200 text-xs h-7"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      placeholder="B, BE, A ..."
-                      required
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="klasse" className={labelBase}>
+                        Klasse
+                      </Label>
+                      <Input
+                        id="klasse"
+                        type="text"
+                        className={fieldBase}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        placeholder="B, BE, A ..."
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="slots"
-                      className="text-blue-700 font-bold text-xs"
-                    >
-                      Dauer
-                    </Label>
-                    <Input
-                      id="duration"
-                      type="text"
-                      className="[&::-webkit-calendar-picker-indicator]:invert
-                                 [&::-webkit-calendar-picker-indicator]:opacity-80 text-slate-200 text-xs h-7"
-                      value={duration}
-                      onChange={(e) => setDuration(e.target.value)}
-                      placeholder="90-Min"
-                      required
-                    />
-                  </div>
-                </CardContent>
+                    <div className="space-y-2">
+                      <Label htmlFor="duration" className={labelBase}>
+                        Dauer
+                      </Label>
+                      <Input
+                        id="duration"
+                        type="text"
+                        className={fieldBase}
+                        value={duration}
+                        onChange={(e) => setDuration(e.target.value)}
+                        placeholder="90-Min"
+                        required
+                      />
+                    </div>
+                  </CardContent>
 
-                <CardFooter>
-                  <div className="flex w-full gap-2">
-                    <Button
-                      variant="ghost"
-                      type="submit"
-                      disabled={isLoading}
-                      className="h-8 w-full px-3 text-xs border border-slate-200 text-blue-700 hover:bg-blue-700 hover:text-slate-200"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Save className="mr-2 h-4 w-4" />
-                      )}
-                      Speichern
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={isLoading}
-                      onClick={() => setAppointmentDialog(false)}
-                      className="h-8 w-full px-3 text-xs border border-slate-200 text-slate-200 hover:bg-slate-600 hover:text-slate-200"
-                    >
-                      <Ban className="mr-2 h-4 w-4" />
-                      Abbrechen
-                    </Button>
-                  </div>
-                </CardFooter>
-              </Card>
-            </form>
-          </div>
-        </div>
-      )}
+                  <CardFooter className="border-t border-white/10 pt-4">
+                    <div className="flex w-full gap-2">
+                      <Button
+                        variant="ghost"
+                        type="submit"
+                        disabled={isLoading}
+                        className={`${btnBase} border-cyan-400/20 bg-cyan-500/5 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200`}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4" />
+                        )}
+                        Speichern
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={isLoading}
+                        onClick={() => setAppointmentDialog(false)}
+                        className={`${btnBase} border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white`}
+                      >
+                        <Ban className="h-4 w-4" />
+                        Abbrechen
+                      </Button>
+                    </div>
+                  </CardFooter>
+                </Card>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
