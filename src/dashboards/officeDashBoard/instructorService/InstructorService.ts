@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { apiFetch } from "../../../lib/apiFetch.ts";
 
-import { getErrorMessage } from "../utils/getErrorMessage.ts";
+import { getErrorMessage } from "@/lib/getErrorMessage.ts";
 
 // Daten für Instructor holen
 export async function getInstructors() {

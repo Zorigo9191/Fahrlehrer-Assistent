@@ -10,50 +10,78 @@ type ExamListHeaderProps = {
   setActiveTab: (tab: string) => void;
 };
 
+/* Gemeinsame Styles */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnNeutral =
+  "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white";
+
 export default function ExamListHeader({
   role,
-  className,
+  className = "",
   instructorName,
   setActiveTab,
 }: ExamListHeaderProps) {
-  if (role === "instructor") {
-    return (
-      <div>
+  const isInstructor = role === "instructor";
+
+  const bannerStyle = isInstructor
+    ? "border-cyan-400/20 bg-gradient-to-br from-cyan-500/20 via-sky-500/10 to-transparent shadow-[0_10px_40px_-15px_rgba(34,211,238,0.5)]"
+    : "border-amber-400/20 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent shadow-[0_10px_40px_-15px_rgba(251,191,36,0.35)]";
+
+  const iconBoxStyle = isInstructor
+    ? "bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-lg shadow-cyan-500/30"
+    : "bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-lg shadow-amber-500/30";
+
+  const badgeStyle = isInstructor
+    ? "border-white/10 bg-white/5 text-cyan-100"
+    : "border-white/10 bg-white/5 text-amber-100";
+
+  return (
+    <div className="space-y-4">
+      <div
+        className={`relative w-full overflow-hidden rounded-2xl border px-4 py-3 text-slate-100 backdrop-blur ${bannerStyle} ${className}`}
+      >
         <div
-          className={`flex gap-1 w-full bg-blue-700 py-2 px-3 rounded-xl text-slate-200 ${className} `}
-        >
-          <div className="flex items-center w-full justify-between">
-            <h2 className="text-sm font-bold flex items-center gap-2 p-3">
-              <List size={22} />
-              Prüfungsliste
-            </h2>
-            <p className="text-sm font-semibold">
-              Fahrlehrer - {instructorName}
+          className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-3xl ${
+            isInstructor ? "bg-cyan-400/20" : "bg-amber-400/20"
+          }`}
+        />
+
+        <div className="relative flex w-full items-center justify-between gap-2">
+          <h2 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconBoxStyle}`}
+            >
+              <List size={20} />
+            </span>
+            {isInstructor
+              ? "Prüfungsliste"
+              : "Verwaltung aller Prüfungstermine"}
+          </h2>
+
+          {isInstructor && (
+            <p
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${badgeStyle}`}
+            >
+              Fahrlehrer · {instructorName}
             </p>
-          </div>
+          )}
         </div>
+      </div>
+
+      {isInstructor && (
         <div className="flex justify-end">
           <Button
             variant="ghost"
             onClick={() => setActiveTab("dashboard")}
-            className="flex items-center justify-end gap-2 h-8 px-3 text-xs text-blue-700 hover:bg-blue-700 hover:text-slate-200 font-bold border border-slate-200 transition mt-6 "
+            className={`${btnBase} ${btnNeutral} w-full px-4 md:w-auto`}
           >
-            <X />
-            schließen
+            <X size={14} />
+            Schließen
           </Button>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex gap-1 w-full h-full bg-orange-500 py-2 px-3 rounded-md">
-      <div className="flex items-center w-full justify-between">
-        <h2 className="text-sm text-slate-200 font-bold flex items-center gap-2">
-          <List size={22} />
-          Verwaltung aller Prüfungstermine
-        </h2>
-      </div>
+      )}
     </div>
   );
 }

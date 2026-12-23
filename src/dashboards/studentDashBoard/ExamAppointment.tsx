@@ -1,12 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/avatar";
 import { Button } from "@/components/button";
-import { AlertTriangle, CalendarCheck, User, X } from "lucide-react";
+import { CalendarCheck, User, X } from "lucide-react";
 
-import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import ExamCard from "../sharedExamLists/ExamCard.tsx";
 import type { Database } from "../../types/database.types.ts";
 import { getExamAppointments } from "./studenDashboardService/StudentDashService.ts";
+import { appToast } from "@/toast/appToast.tsx";
 
 type ExamSlots = Database["public"]["Tables"]["exam_slots"]["Row"] & {
   exam_days: { exam_date: string };
@@ -18,6 +18,12 @@ type ExamAppointmentsProps = {
   avatarUrl: string | null;
   studentName: string;
 };
+
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold backdrop-blur transition";
+
+const btnEmerald =
+  "border-white/15 bg-white/10 text-emerald-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-white";
 
 export default function ExamAppointment({
   setActiveTab,
@@ -32,16 +38,7 @@ export default function ExamAppointment({
 
     if (error) {
       console.error("Fehler beim laden der Prüfungstermine!", error);
-      toast.error("Fehler beim laden der Prüfungstermine!", {
-        unstyled: true,
-        icon: <AlertTriangle className="h-5 w-5 text-gray-500" />,
-        classNames: {
-          toast:
-            "flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-5 py-4 shadow-md",
-          title: "text-gray-500 text-sm font-medium",
-          icon: "flex items-center justify-center",
-        },
-      });
+      appToast.error("Fehler beim laden der Prüfungstermine!");
       return;
     }
     if (data) {
@@ -54,44 +51,51 @@ export default function ExamAppointment({
   }, [studentId]);
 
   return (
-    <div className="flex flex-col min-h-screen w-full max-w-3xl mx-auto gap-6 py-6 bg-app-surface overflow-x-hidden">
+    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 overflow-x-hidden py-6 text-slate-200">
       {/* Header */}
-      <div className="flex gap-1 w-full h-24 bg-green-700 py-2 px-3 rounded-xl text-white">
-        <div className="flex items-center w-full justify-between">
-          <h1 className="text-sm text-white font-bold flex items-center gap-2">
-            <User size={22} />
+      <div className="relative w-full overflow-hidden rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 via-teal-600/15 to-slate-900/80 px-4 py-3 text-slate-100 shadow-[0_10px_40px_-15px_rgba(16,185,129,0.35)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="relative flex w-full items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30 ring-1 ring-white/20">
+              <User size={20} />
+            </span>
             Prüfungstermine
           </h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Avatar className="h-20 w-20 border-2 border-gray-800 bg-gray-200">
+
+          <div className="flex items-center gap-3">
+            <p className="hidden rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-100 sm:block">
+              {studentName}
+            </p>
+            <Avatar className="h-14 w-14 border-2 border-emerald-400/50 bg-slate-900/90 shadow-lg shadow-emerald-500/20">
               <AvatarImage src={avatarUrl || ""} />
-              <AvatarFallback></AvatarFallback>
+              <AvatarFallback className="bg-emerald-950/80 text-emerald-300">
+                <User size={18} />
+              </AvatarFallback>
             </Avatar>
           </div>
-
-          <p className="text-sm font-semibold">{studentName}</p>
         </div>
       </div>
-      <div className="flex justify-end gap-2 ">
+
+      {/* Schließen-Button */}
+      <div className="flex justify-end gap-2">
         <Button
           variant="ghost"
           onClick={() => setActiveTab("dashboard")}
-          className="flex items-center gap-2 h-8 px-3 text-sm text-green-700 hover:bg-green-700 hover:text-slate-200 font-bold border border-slate-200 transition"
+          className={`${btnBase} ${btnEmerald}`}
         >
-          <X />
+          <X size={15} />
           schließen
         </Button>
       </div>
 
-      <div className="flex flex-col gap-4 min-h-90">
+      <div className="flex min-h-90 flex-col gap-4">
         {examSlot.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center text-sm text-slate-500 p-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <CalendarCheck className="h-6 w-6 text-green-700" />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-slate-400 backdrop-blur">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/15">
+              <CalendarCheck className="h-6 w-6 text-emerald-300" />
             </div>
-            <p className="mt-3 text-sm font-medium text-slate-100">
+            <p className="mt-3 text-sm font-medium text-slate-200">
               Keine Prüfungstermine vorhanden.
             </p>
           </div>

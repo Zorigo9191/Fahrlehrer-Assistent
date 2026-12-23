@@ -33,25 +33,7 @@ export default function StudentDataBox(props: StudentDataBoxProps) {
     onEdit,
     onNote,
   } = props;
-  // attributes => Dies sind HTML-Attribute (z. B. role="button" , tabindex="0" ,
-  // aria-pressed="false" )
-  // =====================================================================================
 
-  // ***listeners*** => Sie registrieren, wenn ein Nutzer das Element
-  // mit der Maus anklickt oder auf dem Smartphone berührt,
-  // um es zu ziehen
-  // =====================================================================================
-
-  // ***setNodeRef*** => Das ist eine Referenz (Ref). Ich übergebe sie an das HTML-Element,
-  // das  gezogen werden soll. Dadurch weiß dnd-kit ganz genau,
-  // welches echte DOM-Element auf der Seite bewegt wird.
-  // =====================================================================================
-
-  // transform: => Ein Objekt, das die aktuelle Position des Elements
-  // während des Ziehens enthält
-  // (z. B. wie viele Pixel es nach links/rechts oder oben/unten bewegt wurde:
-  // { x: 10, y: 50 }).
-  // =====================================================================================
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id,
   });
@@ -68,79 +50,77 @@ export default function StudentDataBox(props: StudentDataBoxProps) {
 
   return (
     <Card
-      className="flex w-full flex-col p-2 overflow-hidden bg-app-surface border border-slate-200 border-2 cursor-grab active:cursor-grabbing select-none"
+      className="flex w-full cursor-grab select-none flex-col gap-1.5 overflow-hidden rounded-xl border border-white/10 bg-slate-900/90 p-3 text-slate-200 shadow-lg shadow-black/30 backdrop-blur transition hover:border-amber-400/40 hover:bg-slate-900 active:cursor-grabbing"
       ref={setNodeRef}
       style={styleObject}
       {...listeners}
       {...attributes}
     >
-      <div className="flex gap-1 text-xs text-orange-600">
-        <Label>
-          <strong>Name -</strong>
-        </Label>
-        <p className="text-slate-200 text-xs">
+      <div className="flex flex-wrap gap-1 text-xs">
+        <Label className="font-semibold text-amber-300">Name:</Label>
+        <p className="text-slate-100">
           {studentName || "Kein Schüler zugewiesen"}
         </p>
       </div>
-      <div className="flex gap-1 text-xs text-orange-600">
-        <Label>
-          <strong>Klasse -</strong>
-        </Label>
-        <p className="text-slate-200 text-xs">{licenseClass || "-"}</p>
-        <Label>
-          <strong>FL -</strong>
-        </Label>
-        <p className="text-slate-200 text-xs">{instructorName || "-"}</p>
+
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="flex items-center gap-1">
+          <Label className="font-semibold text-amber-300">Klasse:</Label>
+          <span className="text-slate-100">{licenseClass || "-"}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <Label className="font-semibold text-amber-300">FL:</Label>
+          <span className="text-slate-100">{instructorName || "-"}</span>
+        </span>
       </div>
 
-      <div className="flex gap-1 text-orange-600 text-xs">
-        <Label>
-          <strong>Prüfungstag:</strong>
-        </Label>
-        <p className="text-slate-200">{formattedDate}</p>
+      <div className="flex flex-wrap gap-1 text-xs">
+        <Label className="font-semibold text-amber-300">Prüfungstag:</Label>
+        <p className="text-slate-100">{formattedDate}</p>
       </div>
 
-      <div className="flex gap-1 text-orange-600 text-xs">
-        <Label>
-          <strong>Uhrzeit:</strong>
-        </Label>
-        <p className="text-slate-200">{displayTime}</p>
+      <div className="flex flex-wrap gap-1 text-xs">
+        <Label className="font-semibold text-amber-300">Uhrzeit:</Label>
+        <p className="text-slate-100">{displayTime}</p>
       </div>
 
       {notes && (
-        <div className="flex gap-1 mt-1 text-orange-600 text-xs">
-          <Label>
-            <strong>Notiz:</strong>
-          </Label>
-
-          <p className="text-blue-600 break-words">{notes}</p>
+        <div className="mt-0.5 flex flex-wrap gap-1 rounded-lg border border-cyan-400/20 bg-cyan-500/10 px-2 py-1 text-xs">
+          <Label className="font-semibold text-cyan-300">Notiz:</Label>
+          <p className="break-words text-cyan-100">{notes}</p>
         </div>
       )}
 
       {/* Verhindert, dass Klicks auf die Buttons das Drag-System auslösen */}
       <div
-        className="flex gap-2 justify-end mt-2"
+        className="mt-1.5 flex justify-end gap-1.5"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
-        <Pencil
-          className="cursor-pointer rounded-sm p-0.5 bg-orange-500 text-white hover:bg-orange-600 transition"
-          size={18}
+        <button
+          type="button"
+          aria-label="Schüler bearbeiten"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-amber-400/25 bg-amber-500/10 text-amber-300 transition hover:border-amber-400/50 hover:bg-amber-500/20 hover:text-amber-200"
           onClick={(e) => {
             e.stopPropagation();
             onEdit?.();
           }}
-        />
+        >
+          <Pencil size={13} />
+        </button>
 
         {status !== "green" && (
-          <MessageSquare
-            className="cursor-pointer rounded-sm p-0.5 bg-blue-500 text-white hover:bg-blue-600 transition"
-            size={18}
+          <button
+            type="button"
+            aria-label="Notiz bearbeiten"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 transition hover:border-cyan-400/50 hover:bg-cyan-500/20 hover:text-cyan-200"
             onClick={(e) => {
               e.stopPropagation();
               onNote?.();
             }}
-          />
+          >
+            <MessageSquare size={13} />
+          </button>
         )}
       </div>
     </Card>

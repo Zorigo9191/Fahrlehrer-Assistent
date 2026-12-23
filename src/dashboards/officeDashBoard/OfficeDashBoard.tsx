@@ -41,6 +41,22 @@ const footerItems = [
   },
 ];
 
+/* Gemeinsame Styles */
+const btnBase =
+  "flex h-9 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold backdrop-blur transition";
+
+const btnAmber =
+  "border-white/10 bg-white/5 text-amber-300 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200";
+
+const modalOverlay =
+  "fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-md";
+
+const modalPanel =
+  "relative w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/95 p-6 text-slate-200 shadow-2xl shadow-black/60";
+
+const modalCloseBtn =
+  "absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-0 text-slate-400 transition hover:bg-white/10 hover:text-white";
+
 export default function OfficeDashBoard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -80,42 +96,52 @@ export default function OfficeDashBoard() {
   };
 
   if (!officeId) {
-    return <div>Lädt Officemitarbeiter...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Lädt Officemitarbeiter...
+      </div>
+    );
   }
 
   const officeDashBoard = (
-    <div className="flex flex-col w-full min-h-screen max-w-3xl mx-auto gap-6 py-6 bg-app-surface overflow-x-hidden">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-x-hidden py-6">
       {/* Header */}
-      <div className="flex gap-1 w-full bg-orange-500 py-2 px-3 rounded-xl text-white">
-        <div className="flex items-center w-full justify-between">
-          <h1 className="text-sm text-slate-200 font-bold flex items-center gap-2 p-3">
-            <Briefcase size={22} />
+      <div className="relative w-full overflow-hidden rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent px-4 py-3 text-slate-100 shadow-[0_10px_40px_-15px_rgba(251,191,36,0.35)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-400/20 blur-3xl" />
+        <div className="relative flex w-full items-center justify-between gap-2">
+          <h1 className="flex items-center gap-3 py-1 text-base font-bold tracking-tight text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-lg shadow-amber-500/30">
+              <Briefcase size={20} />
+            </span>
             Büro Dashboard
           </h1>
 
-          <p className="text-sm text-slate-200 font-semibold">
-            Mitarbeiter - {officeName}
+          <p className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-amber-100">
+            Mitarbeiter · {officeName}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row  items-stretch sm:items-center justify-between gap-2 font-bold text-black">
+      {/* Aktionsleiste */}
+      <div className="flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center">
         <Button
+          variant="ghost"
           onClick={() => setCreateDate(true)}
-          className="flex items-center gap-2 h-8 px-3 text-xs text-orange-500 hover:bg-orange-500  hover:text-slate-200 font-bold border border-slate-200 transition "
+          className={`${btnBase} ${btnAmber}`}
         >
-          <Plus />
+          <Plus size={16} />
           Prüfungsdatum hinzufügen
         </Button>
+
         {createDate && (
-          <div className=" fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-            <div className="relative w-full max-w-md rounded-xl bg-app-elevated p-6 shadow-2xl">
+          <div className={modalOverlay}>
+            <div className={modalPanel}>
               <Button
                 variant="ghost"
                 onClick={() => setCreateDate(false)}
-                className="absolute  right-3 top-2 text-gray-500 hover:text-slate-200 cursor-pointer"
+                className={modalCloseBtn}
               >
-                <X />
+                <X size={15} />
               </Button>
 
               <DateCreateForm
@@ -127,10 +153,11 @@ export default function OfficeDashBoard() {
             </div>
           </div>
         )}
+
         <Button
           variant="ghost"
           onClick={() => navigate("/")}
-          className="flex items-center gap-2 h-8 px-3 text-xs text-orange-500 hover:bg-orange-500 hover:text-slate-200 font-bold border border-slate-200 transition "
+          className={`${btnBase} ${btnAmber}`}
         >
           <LogOut size={16} />
           Abmelden
@@ -148,23 +175,31 @@ export default function OfficeDashBoard() {
   );
 
   return (
-    <div className="min-h-screen w-full bg-app-bg flex justify-center">
+    <div className="relative flex min-h-screen w-full justify-center overflow-hidden bg-slate-950">
+      <div className="pointer-events-none absolute -left-32 top-0 h-96 w-96 rounded-full bg-amber-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-orange-600/15 blur-3xl" />
       <div
         className="
-          w-full
+          relative
+          flex
           min-h-screen
-          bg-app-surface
-          md:max-w-3xl
+          w-full
+          flex-col
+          overflow-hidden
+          bg-slate-900/70
+          backdrop-blur-xl
           md:my-8
           md:min-h-[calc(100vh-4rem)]
+          md:max-w-3xl
           md:rounded-2xl
-          md:shadow-xl
+          md:border
+          md:border-white/10
+          md:shadow-2xl
+          md:shadow-black/50
           lg:max-w-5xl
-          flex flex-col
-          overflow-hidden
         "
       >
-        <main className="flex-1 p-4 pb-8">
+        <main className="flex flex-1 flex-col p-4 pb-8">
           <div className="flex-1">
             {activeTab === "dashboard" && officeDashBoard}
             {activeTab === "instructor_acc" && (
@@ -182,12 +217,12 @@ export default function OfficeDashBoard() {
             )}
           </div>
 
-          <div className="w-full mt-auto pt-4">
+          <div className="mt-auto w-full pt-4">
             <Footer
               activeTab={activeTab}
               setActiveTab={setActiveTab}
               items={footerItems}
-              color="text-orange-500"
+              color="text-amber-300"
             />
           </div>
         </main>
